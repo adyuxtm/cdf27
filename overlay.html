@@ -523,8 +523,9 @@
       photo.appendChild(ph);
       teamVisual(photo, ph, p, false);
       const team = document.createElement("div"); team.className = "team";
-      if (p.team_logo_url) team.appendChild(logoImg(p.team_logo_url, "tl"));
-      const tsp = document.createElement("span"); tsp.style.cssText = "display:inline-block;max-width:" + (p.team_logo_url ? 148 : 180) + "px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"; tsp.textContent = p.team_name || "\u00A0"; team.appendChild(tsp);
+      const smallLogo = !!(tlu(p) && p.avatar_url);   // sans photo, le logo est déjà en grand dans le cadre
+      if (smallLogo) team.appendChild(logoImg(tlu(p), "tl"));
+      const tsp = document.createElement("span"); tsp.style.cssText = "display:inline-block;max-width:" + (smallLogo ? 148 : 180) + "px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"; tsp.textContent = p.team_name || "\u00A0"; team.appendChild(tsp);
       const plate = document.createElement("div"); plate.className = "plate";
       const span = document.createElement("span"); span.textContent = p.display_name || "À déterminer";
       plate.appendChild(span);
@@ -552,7 +553,7 @@
         const nm = document.createElement("span"); nm.className = "rr-name"; nm.textContent = p.display_name || "?";
         const tm = document.createElement("div"); tm.className = "rr-team"; tm.textContent = p.team_name || "";
         txt.append(nm, tm);
-        row.append(rk, txt); if (p.team_logo_url) row.appendChild(logoImg(p.team_logo_url, "rr-logo")); col.appendChild(row);
+        row.append(rk, txt); if (tlu(p)) row.appendChild(logoImg(tlu(p), "rr-logo")); col.appendChild(row);
       });
     };
     fill(colA, isFinal ? "n" : "q", topT, data.ranked.slice(0, half));
@@ -720,15 +721,20 @@
       seedEl.appendChild(col);
     }
   }
+  // Logo par défaut des joueurs sans équipe (Orgless). Pour le changer : remplace la valeur par l'adresse de ton image
+  // (ex. "https://ton-pseudo.github.io/ton-depot/logos/orgless.png"), ou ouvre l'overlay avec ?defaultLogo=ADRESSE.
+  // Mets "" pour ne rien afficher.
+  const DEFAULT_LOGO = new URLSearchParams(location.search).get("defaultLogo") ?? "data:image/png;base64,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";
+  const tlu = p => (p && p.team_logo_url) || DEFAULT_LOGO;
   // logo d'équipe (retiré si l'image ne charge pas)
   const logoImg = (url, cls) => { const im = document.createElement("img"); im.className = cls; im.src = url; im.onerror = () => im.remove(); return im; };
   // visuel du joueur : sa photo, sinon le logo de son équipe en grand, sinon ses initiales
   function teamVisual(photo, ph, p, corner) {
     if (p.avatar_url) {
       const im = document.createElement("img"); im.className = "avatar"; im.src = p.avatar_url; im.onerror = () => im.remove(); photo.appendChild(im);
-      if (corner && p.team_logo_url) photo.appendChild(logoImg(p.team_logo_url, "logo"));
-    } else if (p.team_logo_url) {
-      const lg = logoImg(p.team_logo_url, "bigtl"); lg.onload = () => { ph.style.visibility = "hidden"; }; photo.appendChild(lg);
+      if (corner && tlu(p)) photo.appendChild(logoImg(tlu(p), "logo"));
+    } else if (tlu(p)) {
+      const lg = logoImg(tlu(p), "bigtl"); lg.onload = () => { ph.style.visibility = "hidden"; }; photo.appendChild(lg);
     }
   }
   const ordinal = n => n === 1 ? "1er" : n + "e";
@@ -796,7 +802,7 @@
       const n = document.createElement("div"); n.className = "nm"; n.textContent = p.display_name || "?";
       const t = document.createElement("div"); t.className = "bk"; t.textContent = p.team_name || "";
       const rk = document.createElement("div"); rk.className = "rk"; rk.textContent = ordinal(p.rank);
-      if (p.team_logo_url) row.append(n, logoImg(p.team_logo_url, "tl"), t, rk); else row.append(n, t, rk);
+      if (tlu(p) && p.rank !== 1) row.append(n, logoImg(tlu(p), "tl"), t, rk); else row.append(n, t, rk);   // le champion a déjà son logo dans le cadre
       list.appendChild(row);
     });
     right.append(k, plate, meta, pt, list);
