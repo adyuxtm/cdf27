@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régie - CDF27</title>
+<style>
+  :root { --bg:#0f1426; --card:#18203a; --card2:#1f2950; --line:#2a3560; --text:#eaf0ff; --muted:#93a0c8;
+          --blue:#3b6cff; --green:#2fbf71; --red:#e63946; --orange:#ffb703; }
+  * { box-sizing: border-box; }
+  *, *::before, *::after { border-radius: 0 !important; }
+  html { overflow-y: scroll; } body { overflow-x: hidden; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, Arial, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 15px; margin: 26px 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .who { color: var(--muted); font-size: 14px; }
+  button { font: inherit; white-space: nowrap; cursor: pointer; border: 0; padding: 10px 16px; color:#fff;
+           background: var(--blue); font-weight: 600; }
+  button:hover { filter: brightness(1.12); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  button.red { background: var(--red); }
+  button.green { background: var(--green); }
+  input, select { font: inherit; padding: 10px 12px; border: 1px solid var(--line);
+                  background: var(--card); color: var(--text); width: 100%; }
+  #login { max-width: 360px; margin: 14vh auto 0; background: var(--card); padding: 26px;
+           border: 1px solid var(--line); }
+  #login h1 { margin-bottom: 18px; }
+  #login label { display:block; margin: 12px 0 5px; color: var(--muted); font-size: 13px; }
+  #login button { width:100%; margin-top: 18px; }
+  .msg { margin-top: 12px; font-size: 14px; color: #ff8c94; min-height: 18px; }
+  .onair { background: var(--card); border:1px solid var(--line); border-top: 4px solid var(--blue); padding: 18px; }
+  .airhead { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom: 16px; }
+  .ctls { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .ctls { grid-template-columns: 1fr; } }
+  .ctl { background: var(--bg); border:1px solid var(--line); padding: 10px 12px 12px; min-width: 0; }
+  .cl { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .cb { display:flex; flex-wrap:wrap; align-items:center; gap: 8px; }
+  .cb select { flex: 1 1 140px; min-width: 0; width: auto; }
+  .cb input { width: 72px; text-align:center; }
+  .cb .unit { color: var(--muted); font-size: 13px; margin-right: 4px; }
+  .onair .label { font-size: 26px; font-weight: 700; }
+  .pill { display:inline-block; padding: 3px 10px; font-size: 12px; font-weight: 700;
+          letter-spacing: 1px; text-transform: uppercase; }
+  .pill.on { background: var(--green); } .pill.off { background: #4a5278; }
+  .pill.s-scheduled { background:#4a5278; } .pill.s-live { background: var(--orange); color:#111; }
+  .pill.s-finished { background: var(--green); }
+  .group { margin-top: 14px; }
+  .group h3 { margin: 0 0 8px; font-size: 14px; color: #c8d3ff; }
+  .match { display:flex; flex-wrap: wrap; align-items:center; gap: 10px 12px; padding: 10px 14px; margin-bottom: 8px;
+           background: var(--card); border: 1px solid var(--line); }
+  .match.current { border-color: var(--green); background: var(--card2); }
+  .match .name { flex: 1 1 180px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .count { color: var(--muted); font-size: 13px; min-width: 64px; text-align:right; }
+  .count.warn { color: var(--orange); }
+  .warnbar { background:#4a3a10; border:1px solid var(--orange); color:#ffe2a0; padding:10px 14px; margin-top:14px; font-size:14px; }
+  #modal { position: fixed; inset: 0; background: rgba(5,8,20,.78); display: flex; align-items: center;
+           justify-content: center; padding: 16px; z-index: 10; }
+  #modal[hidden] { display: none; }
+  .box { background: var(--card); border: 1px solid var(--line); padding: 22px;
+         width: min(660px, 100%); max-height: 92vh; overflow: auto; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+  .tile { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2px solid var(--line); background: var(--card2); cursor: pointer; user-select: none; }
+  .tile .rk { width: 34px; height: 34px; background: #2a3560; display: flex;
+              align-items: center; justify-content: center; font-weight: 800; }
+  .tile.q { border-color: var(--green); } .tile.q .rk { background: var(--green); }
+  .tile.d { border-color: var(--red); } .tile.d .rk { background: var(--red); }
+  .tile .nm { font-weight: 600; flex: 1; } .tile .sd { color: var(--muted); font-size: 13px; }
+  .sum { font-size: 14px; color: var(--muted); min-height: 20px; }
+  .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .tabs { display: flex; gap: 8px; margin-top: 28px; }
+  .tab { flex: 1; padding: 13px; background: var(--card); border: 1px solid var(--line);
+         color: var(--muted); text-align: center; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .tab.active.air { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .tab.active.edit { background: var(--orange); color: #111; border-color: var(--orange); }
+  .banner { padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+  .banner.air { background: #14275e; border: 1px solid var(--blue); color: #cfdcff; }
+  .banner.edit { background: #4a3a10; border: 1px solid var(--orange); color: #ffe2a0; }
+  .match.air { border-left: 4px solid var(--blue); }
+  .match.edit { border-left: 4px solid var(--orange); }
+  button.orange { background: var(--orange); color: #111; }
+  button.live { background: var(--green); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 18px; background: #1f6f45; font-weight: 600; opacity: 0; pointer-events: none;
+           transition: opacity .25s; max-width: 90vw; }
+  #toast.bad { background: #8d2430; } #toast.show { opacity: 1; }
+  .empty { color: var(--muted); padding: 14px; }
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <h1>Régie CDF27</h1>
+  <label for="email">E-mail</label>
+  <input id="email" type="email" autocomplete="username">
+  <label for="pwd">Mot de passe</label>
+  <input id="pwd" type="password" autocomplete="current-password">
+  <button id="loginBtn">Se connecter</button>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="top">
+    <h1>Régie CDF27</h1>
+    <div class="who"><span id="who"></span> <button class="ghost" id="logout" style="margin-left:10px;padding:6px 12px">Déconnexion</button></div>
+  </div>
+  <div class="warnbar" id="roleWarn" hidden>Ton compte est en lecture seule : tu ne peux pas piloter l'antenne. Demande à un admin de te donner le rôle « arbitre ».</div>
+
+  <h2>À l'antenne</h2>
+  <div class="onair">
+    <div class="airhead">
+      <div>
+        <div class="label" id="airLabel">Aucun match</div>
+        <div style="margin-top:8px"><span class="pill off" id="airPill">Masqué</span></div>
+      </div>
+      <button class="red" id="hideBtn">Masquer</button>
+    </div>
+    <div class="ctls">
+      <div class="ctl"><div class="cl">Match à l'antenne</div>
+        <div class="cb"><button id="avenirBtn">Match à venir</button><button id="resBtn">Résultats</button><button id="chBtn">Champion</button></div></div>
+      <div class="ctl"><div class="cl">Bracket</div>
+        <div class="cb"><button id="brWBtn">Gagnants</button><button id="brLBtn">Perdants</button><button id="brVBtn">Vue d'ensemble</button></div></div>
+      <div class="ctl"><div class="cl">Entre-matchs</div>
+        <div class="cb"><input id="brkMin" type="number" min="0" max="120" value="5" title="Durée de la pause en minutes (0 = sans minuteur)"><span class="unit">min</span>
+        <button id="entreBtn">Lancer</button></div></div>
+      <div class="ctl"><div class="cl">Écrans message</div>
+        <div class="cb"><input id="msgTxt" type="text" placeholder="Texte (facultatif)" style="flex:1 1 100%;width:auto">
+        <button id="msgDep">Départ</button><input id="msgMin" type="number" min="0" max="180" value="10" style="width:64px" title="Minutes avant le début (0 = sans minuteur)"><span class="unit">min</span>
+        <button class="red" id="msgTech">Problème technique</button><button id="msgFin">Fin</button></div></div>
+      <div class="ctl"><div class="cl">Présenter un joueur</div>
+        <div class="cb"><select id="plSel"></select><button id="plBtn">Présenter</button></div></div>
+    </div>
+  </div>
+
+  <h2>Tournoi</h2>
+  <select id="tournament"></select>
+
+  <div class="tabs">
+    <button class="tab air" id="tabAir">Antenne</button>
+    <button class="tab edit" id="tabEdit">Saisie des résultats</button>
+  </div>
+  <div class="banner air" id="banner"></div>
+  <div id="matches"></div>
+</div>
+
+<div id="modal" hidden>
+  <div class="box">
+    <h1 id="mTitle" style="font-size:18px"></h1>
+    <div class="who" id="mHelp" style="margin-top:6px"></div>
+    <div class="tiles" id="mTiles"></div>
+    <div class="sum" id="mSum"></div>
+    <div class="btns">
+      <button class="ghost" id="mReset">Réinitialiser</button>
+      <button class="ghost" id="mCancel">Annuler</button>
+      <button class="green" id="mOk">Valider le classement</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  const SUPABASE_URL = "https://cthwkxmswofodawojxjp.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_Ef8UFQgrZYUNOILkzUh7Ag_c5COCX8Z";
+  const SCENE_VISIBLE = "match_a_venir";
+  const SCENE_RESULTS = "resultats";
+  const SCENE_HIDDEN = "hidden";
+  const SCENE_BRW = "bracket_gagnants";
+  const SCENE_BRL = "bracket_perdants";
+  const SCENE_BRV = "bracket_vue";
+  const SCENE_ENTRE = "entre_matchs";
+  const SCENE_JOUEUR = "joueur";
+  const SCENE_CHAMPION = "champion";
+  const SCENE_MESSAGE = "message";
+  const SCENE_NAMES = { [SCENE_VISIBLE]: "Match à venir", [SCENE_RESULTS]: "Résultats",
+                        [SCENE_BRW]: "Bracket des gagnants", [SCENE_BRL]: "Bracket des perdants", [SCENE_BRV]: "Vue d'ensemble", [SCENE_ENTRE]: "Entre-matchs", [SCENE_JOUEUR]: "Présentation joueur", [SCENE_CHAMPION]: "Champion", [SCENE_MESSAGE]: "Écran message" };
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = id => document.getElementById(id);
+  const S = { user: null, role: null, tournaments: [], tournamentId: null, matches: [], slots: {}, bs: null,
+              currentLabel: null, timer: null, channel: null };
+
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  let toastTimer;
+  function toast(msg, bad) {
+    const t = $("toast"); t.textContent = msg; t.className = (bad ? "bad " : "") + "show";
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), bad ? 5000 : 2500);
+  }
+  const canControl = () => S.role === "admin" || S.role === "referee";
+
+  // ---------- Connexion ----------
+  $("loginBtn").onclick = async () => {
+    $("loginMsg").textContent = "";
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pwd").value });
+    if (error) $("loginMsg").textContent = "Connexion refusée : " + error.message;
+  };
+  $("pwd").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+  $("logout").onclick = () => db.auth.signOut();
+
+  async function onSession(session) {
+    if (!session) {
+      S.user = null; S.role = null; clearInterval(S.timer);
+      $("app").hidden = true; $("login").hidden = false; return;
+    }
+    if (S.user && S.user.id === session.user.id) return;
+    S.user = session.user;
+    $("login").hidden = true; $("app").hidden = false;
+    const { data: prof } = await db.from("profiles").select("role,display_name").eq("id", S.user.id).single();
+    S.role = prof ? prof.role : null;
+    $("who").textContent = (prof && prof.display_name ? prof.display_name : S.user.email) + " · " + (S.role || "sans rôle");
+    $("roleWarn").hidden = canControl();
+    await loadAll();
+    clearInterval(S.timer); S.timer = setInterval(loadAll, 4000);
+    if (!S.channel) {
+      S.channel = db.channel("regie")
+        .on("postgres_changes", { event: "*", schema: "public", table: "broadcast_state" }, loadAll)
+        .on("postgres_changes", { event: "*", schema: "public", table: "matches" }, loadAll)
+        .subscribe();
+    }
+  }
+
+  // ---------- Données ----------
+  async function loadAll() {
+    if (!S.user) return;
+    const { data: bs } = await db.from("broadcast_state").select("current_match_id,scene").eq("id", 1).single();
+    S.bs = bs || { current_match_id: null, scene: null };
+
+    const { data: tours, error: e1 } = await db.from("tournaments").select("id,slug,name").order("id", { ascending: false });
+    if (e1) { toast("Erreur : " + e1.message, true); return; }
+    S.tournaments = tours || [];
+    if (!S.tournamentId || !S.tournaments.some(t => t.id === S.tournamentId)) {
+      S.tournamentId = S.tournaments.length ? S.tournaments[0].id : null;
+    }
+
+    S.matches = []; S.slots = {};
+    if (S.tournamentId) {
+      const { data: ms } = await db.from("matches")
+        .select("id,label,stage,status,bracket,bracket_round").eq("tournament_id", S.tournamentId).order("id");
+      S.matches = ms || [];
+      if (S.matches.length) {
+        const { data: sl } = await db.from("match_slots").select("match_id,player_id")
+          .in("match_id", S.matches.map(m => m.id));
+        (sl || []).forEach(s => {
+          const c = S.slots[s.match_id] || (S.slots[s.match_id] = { placed: 0, total: 0 });
+          c.total++; if (s.player_id != null) c.placed++;
+        });
+      }
+    }
+
+    // joueurs inscrits au tournoi (pour « Présenter »), rechargés seulement si le tournoi change
+    if (S.tournamentId && S.playersFor !== S.tournamentId) {
+      const { data: regs } = await db.from("registrations").select("player_id,seed").eq("tournament_id", S.tournamentId).order("seed");
+      const ids = (regs || []).map(x => x.player_id);
+      let names = {};
+      if (ids.length) {
+        const { data: pls } = await db.from("players").select("id,display_name").in("id", ids);
+        (pls || []).forEach(p => { names[p.id] = p.display_name; });
+      }
+      S.players = (regs || []).map(x => ({ id: x.player_id, seed: x.seed, name: names[x.player_id] || "?" }));
+      S.playersFor = S.tournamentId;
+    }
+
+    S.currentLabel = null;
+    if (S.bs.current_match_id) {
+      const inList = S.matches.find(m => m.id === S.bs.current_match_id);
+      if (inList) S.currentLabel = inList.label;
+      else {
+        const { data: cm } = await db.from("matches").select("label").eq("id", S.bs.current_match_id).single();
+        S.currentLabel = cm ? cm.label : "Match " + S.bs.current_match_id;
+      }
+    }
+    render();
+  }
+
+  async function updateBS(patch, okMsg) {
+    const { data, error } = await db.from("broadcast_state")
+      .update({ ...patch, updated_at: new Date().toISOString() }).eq("id", 1).select();
+    if (error) { toast("Erreur : " + error.message, true); return; }
+    if (!data || !data.length) { toast("Droits insuffisants : ton compte doit être arbitre ou admin.", true); return; }
+    toast(okMsg); loadAll();
+  }
+  const showMatch = (m, scene) => updateBS({ current_match_id: m.id, scene },
+    (scene === SCENE_RESULTS ? "Résultats à l'antenne : " : "Match à venir à l'antenne : ") + m.label);
+  S.tab = "air";
+  $("tabAir").onclick = () => { S.tab = "air"; render(); };
+  $("tabEdit").onclick = () => { S.tab = "edit"; render(); };
+  $("avenirBtn").onclick = () => updateBS({ scene: SCENE_VISIBLE }, "Écran : match à venir");
+  $("resBtn").onclick = () => updateBS({ scene: SCENE_RESULTS }, "Écran : résultats");
+  // Le bracket s'affiche pour le tournoi du match à l'antenne ; sans match à l'antenne, on prend le premier du tournoi.
+  const showBracket = (scene) => {
+    const id = S.bs.current_match_id || (S.matches[0] && S.matches[0].id);
+    if (!id) return toast("Aucun match dans ce tournoi", true);
+    return updateBS({ current_match_id: id, scene }, "Écran : " + SCENE_NAMES[scene].toLowerCase());
+  };
+  // Entre-matchs : minuteur lancé depuis la minute saisie (0 = pas de minuteur). Relancer remet le minuteur à zéro.
+  $("entreBtn").onclick = () => {
+    const id = S.bs.current_match_id || (S.matches[0] && S.matches[0].id);
+    if (!id) return toast("Aucun match dans ce tournoi", true);
+    const min = Math.max(0, Math.min(120, parseInt($("brkMin").value, 10) || 0));
+    return updateBS({ current_match_id: id, scene: SCENE_ENTRE,
+      break_until: min > 0 ? new Date(Date.now() + min * 60000).toISOString() : null },
+      min > 0 ? "Entre-matchs : reprise dans " + min + " min" : "Entre-matchs (sans minuteur)");
+  };
+  // Champion : possible seulement quand la grande finale est terminée
+  const finalMatch = () => S.matches.find(m => m.bracket === "final");
+  $("chBtn").onclick = () => {
+    const f = finalMatch();
+    if (!f || f.status !== "finished") return toast("La grande finale n'est pas terminée", true);
+    return updateBS({ current_match_id: f.id, scene: SCENE_CHAMPION }, "Champion à l'antenne");
+  };
+  // Écrans message (départ / problème technique / fin) : n'ont pas besoin de match
+  const showMessage = (kind, label) => {
+    const id = S.bs.current_match_id || (S.matches[0] && S.matches[0].id) || null;
+    const min = kind === "depart" ? Math.max(0, Math.min(180, parseInt($("msgMin").value, 10) || 0)) : 0;
+    return updateBS({ current_match_id: id, scene: SCENE_MESSAGE, message_kind: kind,
+      message_text: $("msgTxt").value.trim() || null,
+      break_until: min > 0 ? new Date(Date.now() + min * 60000).toISOString() : null }, "Écran : " + label);
+  };
+  $("msgDep").onclick = () => showMessage("depart", "départ");
+  $("msgTech").onclick = () => showMessage("technique", "problème technique");
+  $("msgFin").onclick = () => showMessage("fin", "fin");
+  $("plBtn").onclick = () => {
+    const id = S.bs.current_match_id || (S.matches[0] && S.matches[0].id);
+    const pid = parseInt($("plSel").value, 10);
+    if (!id || !pid) return toast("Choisis un joueur", true);
+    const nm = ($("plSel").selectedOptions[0] || {}).textContent || "";
+    return updateBS({ current_match_id: id, scene: SCENE_JOUEUR, current_player_id: pid }, "Présentation : " + nm);
+  };
+  $("brWBtn").onclick = () => showBracket(SCENE_BRW);
+  $("brLBtn").onclick = () => showBracket(SCENE_BRL);
+  $("brVBtn").onclick = () => showBracket(SCENE_BRV);
+  $("hideBtn").onclick = () => updateBS({ scene: SCENE_HIDDEN }, "Masqué");
+  $("tournament").onchange = (e) => { S.tournamentId = Number(e.target.value); loadAll(); };
+
+  // ---------- Affichage ----------
+  const STATUS = { scheduled: "Prévu", live: "En cours", finished: "Terminé" };
+  function groupTitle(m) {
+    if (m.bracket === "winners") return "Gagnants · Tour " + m.bracket_round;
+    if (m.bracket === "losers") return "Perdants · Tour " + m.bracket_round;
+    if (m.bracket === "final") return "Grande finale";
+    return m.stage || "Matchs";
+  }
+  const groupOrder = m => ({ winners: 0, losers: 1, final: 2 }[m.bracket] ?? 3) * 1000 + (m.bracket_round || 0);
+
+  function render() {
+    const visible = !!S.bs.current_match_id && S.bs.scene !== SCENE_HIDDEN;
+    $("airLabel").textContent = S.currentLabel || "Aucun match";
+    const onRes = visible && S.bs.scene === SCENE_RESULTS;
+    const onAvenir = visible && S.bs.scene === SCENE_VISIBLE;
+    const onBrW = visible && S.bs.scene === SCENE_BRW, onBrL = visible && S.bs.scene === SCENE_BRL, onBrV = visible && S.bs.scene === SCENE_BRV;
+    const pill = $("airPill");
+    pill.textContent = visible ? "À l'antenne · " + (SCENE_NAMES[S.bs.scene] || "Match à venir") : "Masqué";
+    pill.className = "pill " + (visible ? "on" : "off");
+    const curMatch = S.matches.find(m => m.id === S.bs.current_match_id);
+    const notFinished = !!curMatch && curMatch.status !== "finished";
+    $("avenirBtn").disabled = !canControl() || !S.bs.current_match_id || onAvenir;
+    $("resBtn").disabled = !canControl() || !S.bs.current_match_id || onRes || notFinished;
+    $("resBtn").title = notFinished ? "Termine d'abord ce match pour afficher ses résultats" : "";
+    $("brWBtn").disabled = !canControl() || !S.matches.length || onBrW;
+    $("brLBtn").disabled = !canControl() || !S.matches.length || onBrL;
+    const ps = $("plSel"), sig = S.playersFor + ":" + (S.players || []).length;
+    if (ps.dataset.sig !== sig) {
+      const keep = ps.value; ps.innerHTML = "";
+      (S.players || []).forEach(p => { const o = el("option", null, (p.seed != null ? "#" + p.seed + " " : "") + p.name); o.value = p.id; ps.appendChild(o); });
+      if (keep) ps.value = keep; ps.dataset.sig = sig;
+    }
+    $("plBtn").disabled = !canControl() || !ps.value;
+    const fm = S.matches.find(m => m.bracket === "final");
+    $("chBtn").disabled = !canControl() || !fm || fm.status !== "finished";
+    $("chBtn").title = $("chBtn").disabled ? "Disponible quand la grande finale est terminée" : "";
+    ["msgDep", "msgTech", "msgFin"].forEach(id => $(id).disabled = !canControl());
+    $("brVBtn").disabled = !canControl() || !S.matches.length || onBrV;
+    $("hideBtn").disabled = !canControl() || !visible;
+
+    const sel = $("tournament"); sel.innerHTML = "";
+    S.tournaments.forEach(t => { const o = el("option", null, t.name + " (" + t.slug + ")"); o.value = t.id; if (t.id === S.tournamentId) o.selected = true; sel.appendChild(o); });
+
+    $("tabAir").classList.toggle("active", S.tab === "air");
+    $("tabEdit").classList.toggle("active", S.tab === "edit");
+    const bn = $("banner");
+    bn.className = "banner " + S.tab;
+    bn.textContent = S.tab === "air"
+      ? "ANTENNE : choisis ce qui s'affiche à l'écran. Rien ici ne modifie les résultats."
+      : "SAISIE : modifie les classements. Rien ici ne change ce qui est affiché à l'antenne.";
+
+    const box = $("matches"); box.innerHTML = "";
+    if (!S.matches.length) { box.appendChild(el("div", "empty", "Aucun match dans ce tournoi.")); return; }
+    const groups = new Map();
+    S.matches.slice().sort((a, b) => groupOrder(a) - groupOrder(b) || a.id - b.id).forEach(m => {
+      const k = groupTitle(m); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m);
+    });
+    groups.forEach((list, title) => {
+      const g = el("div", "group"); g.appendChild(el("h3", null, title));
+      list.forEach(m => {
+        const cur = m.id === S.bs.current_match_id;
+        const row = el("div", "match" + (cur ? " current" : ""));
+        row.appendChild(el("div", "name", m.label));
+        row.appendChild(el("span", "pill s-" + m.status, STATUS[m.status] || m.status));
+        const c = S.slots[m.id] || { placed: 0, total: 0 };
+        row.appendChild(el("div", "count" + (c.placed < c.total ? " warn" : ""), c.placed + "/" + c.total + " joueurs"));
+        row.classList.add(S.tab);
+        if (S.tab === "edit") {
+          // ----- Onglet saisie : modifier les résultats (n'affecte pas l'antenne) -----
+          const fb = el("button", "orange", m.status === "finished" ? "Corriger le classement" : "Terminer le match");
+          fb.disabled = !canControl(); fb.onclick = () => openRanking(m);
+          row.appendChild(fb);
+        } else {
+          // ----- Onglet antenne : choisir ce qui s'affiche -----
+          const liveA = cur && onAvenir, liveR = cur && visible && onRes;
+          const bA = el("button", liveA ? "live" : null, liveA ? "✓ À venir" : "À venir");
+          bA.disabled = !canControl(); bA.onclick = () => showMatch(m, SCENE_VISIBLE);
+          const bR = el("button", liveR ? "live" : null, liveR ? "✓ Résultats" : "Résultats");
+          const done = m.status === "finished";
+          bR.disabled = !canControl() || !done;
+          if (!done) bR.title = "Termine d'abord ce match (onglet Saisie des résultats)";
+          bR.onclick = () => showMatch(m, SCENE_RESULTS);
+          row.append(bA, bR);
+        }
+        g.appendChild(row);
+      });
+      box.appendChild(g);
+    });
+  }
+
+  // ---------- Terminer un match : classement des joueurs ----------
+  const M = { match: null, players: [], order: [] };
+
+  async function openRanking(m) {
+    const { data: lu, error } = await db.from("match_lineup")
+      .select("slot,player_id,display_name,seed").eq("match_id", m.id).order("slot");
+    if (error) { toast("Erreur : " + error.message, true); return; }
+    if (!lu || !lu.length || lu.some(p => p.player_id == null)) {
+      toast("Tous les joueurs ne sont pas encore connus : termine d'abord les matchs précédents.", true); return;
+    }
+    M.match = m; M.players = lu; M.order = [];
+    if (m.status === "finished") {
+      const { data: res } = await db.from("match_results").select("player_id,final_rank")
+        .eq("match_id", m.id).order("final_rank");
+      M.order = (res || []).map(r => r.player_id);
+    }
+    $("mTitle").textContent = (m.status === "finished" ? "Corriger le classement : " : "Classement : ") + m.label;
+    $("mHelp").textContent = "Clique les joueurs dans l'ordre d'arrivée, du 1er au dernier. Reclique un joueur pour l'enlever.";
+    drawRanking(); $("modal").hidden = false;
+  }
+
+  function drawRanking() {
+    const total = M.players.length, half = total / 2, isFinal = M.match.bracket === "final";
+    const box = $("mTiles"); box.innerHTML = "";
+    M.players.forEach(p => {
+      const idx = M.order.indexOf(p.player_id);
+      const t = el("div", "tile" + (idx >= 0 && !isFinal ? (idx < half ? " q" : " d") : ""));
+      t.appendChild(el("div", "rk", idx >= 0 ? String(idx + 1) : ""));
+      t.appendChild(el("div", "nm", p.display_name || "?"));
+      t.appendChild(el("div", "sd", p.seed != null ? "#" + p.seed : ""));
+      t.onclick = () => { if (idx >= 0) M.order.splice(idx, 1); else M.order.push(p.player_id); drawRanking(); };
+      box.appendChild(t);
+    });
+    const name = id => (M.players.find(p => p.player_id === id) || {}).display_name;
+    const names = ids => ids.map(name).join(", ");
+    let txt = M.order.length + "/" + total + " joueurs classés";
+    if (M.order.length === total) {
+      if (isFinal) txt = "Champion : " + name(M.order[0]);
+      else txt = "Qualifiés : " + names(M.order.slice(0, half)) + " · " +
+                 (M.match.bracket === "winners" ? "Vers le bracket perdants : " : "Éliminés : ") + names(M.order.slice(half));
+    }
+    $("mSum").textContent = txt;
+    $("mOk").disabled = M.order.length !== total;
+  }
+
+  $("mReset").onclick = () => { M.order = []; drawRanking(); };
+  $("mCancel").onclick = () => { $("modal").hidden = true; };
+  $("mOk").onclick = async () => {
+    if (M.match.status === "finished" &&
+        !confirm("Ce match est déjà terminé. Corriger le classement replace les joueurs dans les matchs suivants (à éviter s'ils sont déjà joués). Continuer ?")) return;
+    $("mOk").disabled = true;
+    const { error } = await db.rpc("set_match_ranking", { p_match: M.match.id, p_players: M.order });
+    if (error) { toast("Erreur : " + error.message, true); drawRanking(); return; }
+    $("modal").hidden = true;
+    toast("Match terminé : les joueurs avancent");
+    loadAll();
+  };
+
+  db.auth.onAuthStateChange((_e, s) => setTimeout(() => onSession(s), 0));   // évite un blocage de supabase-js
+  db.auth.getSession().then(({ data }) => onSession(data.session));
+</script>
+</body>
+</html>
