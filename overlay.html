@@ -319,6 +319,12 @@
   #tmp:empty { display: none; }
   .tmp-p { font-weight: 700; font-size: 17px; text-transform: uppercase; font-style: italic; color: #dfe6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
            padding: 5px 8px; border-left: 3px solid var(--blue-hi); background: rgba(255,255,255,.05); }
+  /* logos d'équipe */
+  .photo .bigtl { position: absolute; inset: 0; margin: auto; width: 150px; height: 150px; object-fit: contain; filter: drop-shadow(0 4px 14px rgba(0,0,0,.45)); }
+  .pl-photo .bigtl { position: absolute; inset: 0; margin: auto; width: 340px; height: 340px; object-fit: contain; filter: drop-shadow(0 6px 22px rgba(0,0,0,.5)); }
+  .team .tl { flex: none; width: 24px; height: 24px; object-fit: contain; margin-right: 8px; }
+  .rr-logo { flex: none; width: 62px; height: 62px; object-fit: contain; margin-left: 12px; }
+  .pl-row .tl { flex: none; width: 32px; height: 32px; object-fit: contain; }
   #err { position: absolute; left: 20px; bottom: 110px; font-size: 20px; color: #ff6b6b; font-family: Arial, sans-serif; }
 </style>
 </head>
@@ -515,16 +521,10 @@
       const photo = document.createElement("div"); photo.className = "photo";
       const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = initials(p.display_name);
       photo.appendChild(ph);
-      if (p.avatar_url) {
-        const img = document.createElement("img"); img.className = "avatar"; img.src = p.avatar_url;
-        img.onerror = () => img.remove(); photo.appendChild(img);
-      }
-      if (p.team_logo_url) {
-        const lg = document.createElement("img"); lg.className = "logo"; lg.src = p.team_logo_url;
-        lg.onerror = () => lg.remove(); photo.appendChild(lg);
-      }
+      teamVisual(photo, ph, p, false);
       const team = document.createElement("div"); team.className = "team";
-      const tsp = document.createElement("span"); tsp.style.cssText = "display:inline-block;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"; tsp.textContent = p.team_name || "\u00A0"; team.appendChild(tsp);
+      if (p.team_logo_url) team.appendChild(logoImg(p.team_logo_url, "tl"));
+      const tsp = document.createElement("span"); tsp.style.cssText = "display:inline-block;max-width:" + (p.team_logo_url ? 148 : 180) + "px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"; tsp.textContent = p.team_name || "\u00A0"; team.appendChild(tsp);
       const plate = document.createElement("div"); plate.className = "plate";
       const span = document.createElement("span"); span.textContent = p.display_name || "À déterminer";
       plate.appendChild(span);
@@ -552,7 +552,7 @@
         const nm = document.createElement("span"); nm.className = "rr-name"; nm.textContent = p.display_name || "?";
         const tm = document.createElement("div"); tm.className = "rr-team"; tm.textContent = p.team_name || "";
         txt.append(nm, tm);
-        row.append(rk, txt); col.appendChild(row);
+        row.append(rk, txt); if (p.team_logo_url) row.appendChild(logoImg(p.team_logo_url, "rr-logo")); col.appendChild(row);
       });
     };
     fill(colA, isFinal ? "n" : "q", topT, data.ranked.slice(0, half));
@@ -715,10 +715,20 @@
         const row = document.createElement("div"); row.className = "sd-row";
         const rk = document.createElement("div"); rk.className = "sd-rk"; rk.textContent = r.seed != null ? r.seed : "–";
         const nm = document.createElement("div"); nm.className = "sd-nm"; nm.textContent = r.name || "?";
-        const ct = document.createElement("div"); ct.className = "sd-ct"; ct.textContent = r.country || "";
-        row.append(rk, nm, ct); col.appendChild(row);
+        row.append(rk, nm); col.appendChild(row);
       });
       seedEl.appendChild(col);
+    }
+  }
+  // logo d'équipe (retiré si l'image ne charge pas)
+  const logoImg = (url, cls) => { const im = document.createElement("img"); im.className = cls; im.src = url; im.onerror = () => im.remove(); return im; };
+  // visuel du joueur : sa photo, sinon le logo de son équipe en grand, sinon ses initiales
+  function teamVisual(photo, ph, p, corner) {
+    if (p.avatar_url) {
+      const im = document.createElement("img"); im.className = "avatar"; im.src = p.avatar_url; im.onerror = () => im.remove(); photo.appendChild(im);
+      if (corner && p.team_logo_url) photo.appendChild(logoImg(p.team_logo_url, "logo"));
+    } else if (p.team_logo_url) {
+      const lg = logoImg(p.team_logo_url, "bigtl"); lg.onload = () => { ph.style.visibility = "hidden"; }; photo.appendChild(lg);
     }
   }
   const ordinal = n => n === 1 ? "1er" : n + "e";
@@ -729,14 +739,13 @@
     plEl.innerHTML = "";
     const photo = document.createElement("div"); photo.className = "pl-photo";
     const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = initials(p.display_name); photo.appendChild(ph);
-    if (p.avatar_url) { const im = document.createElement("img"); im.className = "avatar"; im.src = p.avatar_url; im.onerror = () => im.remove(); photo.appendChild(im); }
-    if (p.team_logo_url) { const lg = document.createElement("img"); lg.className = "logo"; lg.src = p.team_logo_url; lg.onerror = () => lg.remove(); photo.appendChild(lg); }
+    teamVisual(photo, ph, p, true);
 
     const right = document.createElement("div"); right.className = "pl-right";
     const plate = document.createElement("div"); plate.className = "pl-plate";
     const nm = document.createElement("span"); nm.textContent = p.display_name || "?"; plate.appendChild(nm);
     const meta = document.createElement("div"); meta.className = "pl-meta";
-    meta.textContent = [p.team_name, p.country].filter(Boolean).join("  ·  ") || "\u00A0";
+    meta.textContent = p.team_name || "\u00A0";
 
     const rows = data.parcours;   // [{label, bracket, status, rank}]
     const played = rows.filter(r => r.rank != null);
@@ -774,8 +783,7 @@
     plEl.innerHTML = "";
     const photo = document.createElement("div"); photo.className = "pl-photo ch-photo";
     const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = initials(c.display_name); photo.appendChild(ph);
-    if (c.avatar_url) { const im = document.createElement("img"); im.className = "avatar"; im.src = c.avatar_url; im.onerror = () => im.remove(); photo.appendChild(im); }
-    if (c.team_logo_url) { const lg = document.createElement("img"); lg.className = "logo"; lg.src = c.team_logo_url; lg.onerror = () => lg.remove(); photo.appendChild(lg); }
+    teamVisual(photo, ph, c, true);
     const right = document.createElement("div"); right.className = "pl-right";
     const k = document.createElement("div"); k.className = "ch-kicker"; k.textContent = "Champion de France";
     const plate = document.createElement("div"); plate.className = "pl-plate ch-plate";
@@ -788,7 +796,8 @@
       const n = document.createElement("div"); n.className = "nm"; n.textContent = p.display_name || "?";
       const t = document.createElement("div"); t.className = "bk"; t.textContent = p.team_name || "";
       const rk = document.createElement("div"); rk.className = "rk"; rk.textContent = ordinal(p.rank);
-      row.append(n, t, rk); list.appendChild(row);
+      if (p.team_logo_url) row.append(n, logoImg(p.team_logo_url, "tl"), t, rk); else row.append(n, t, rk);
+      list.appendChild(row);
     });
     right.append(k, plate, meta, pt, list);
     plEl.append(photo, right);
@@ -1081,7 +1090,7 @@
       if (!res || !res.length) { errEl.textContent = "Pas de résultats : termine d'abord ce match."; hide(); return; }
       data.ranked = res.map(r => {
         const p = lineup.find(x => x.player_id === r.player_id) || {};
-        return { rank: r.final_rank, display_name: p.display_name, seed: p.seed, team_name: p.team_name };
+        return { rank: r.final_rank, display_name: p.display_name, seed: p.seed, team_name: p.team_name, team_logo_url: p.team_logo_url };
       });
       delete data.lineup;
     }
