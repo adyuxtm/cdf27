@@ -24,7 +24,7 @@
     --green: #1faa62;
     --white: #ffffff;
     --muted: #c3d1f5;
-    --panel: rgba(8,13,42,.68);
+    --panel: rgba(10,16,52,.34);
     --line: rgba(255,255,255,.28);
     --disp: 'Trueno', 'Montserrat', 'Arial Black', Arial, sans-serif;
     --cond: 'Trueno', 'Montserrat', 'Arial Black', Arial, sans-serif;
@@ -70,7 +70,7 @@
   .team { height: 38px; display: flex; align-items: center; padding: 0 14px; background: var(--panel);
           font-family: var(--semi); font-size: 16px; font-weight: 600; letter-spacing: 3px; color: var(--muted); text-transform: uppercase;
           white-space: nowrap; overflow: hidden; }
-  .plate { height: 74px; display: flex; align-items: center; padding: 0 14px; background: rgba(8,13,42,.82);
+  .plate { height: 74px; display: flex; align-items: center; padding: 0 14px; background: rgba(10,16,52,.5);
            border-top: 2px solid rgba(255,255,255,.5); color: var(--white);
            font-family: var(--cond); font-size: 40px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; transform-origin: 0 50%; }
   .plate span { white-space: nowrap; display: inline-block; }
@@ -310,9 +310,11 @@
   .photo .ph, .pl-photo .ph { font-weight: 800; }
   .ovfin .ovt .nm { font-weight: 800; text-transform: none; }
   /* ----- fond plus sombre ----- */
-  #fxc { opacity: .72; }
+  #fxc { opacity: 1; }
   #fxshade { background: radial-gradient(ellipse at 52% 48%, rgba(4,7,22,.25) 10%, rgba(4,7,22,.88) 100%),
                          linear-gradient(180deg, rgba(4,7,22,.7) 0%, rgba(4,7,22,.25) 32%, rgba(4,7,22,.7) 100%); }
+  /* cadres translucides : gros flou de ce qu'il y a derrière */
+  .team, .plate, .rrow, .bbox, .ovt, .pgr, #timer, .pl-st, .pl-row, .sd-col, .msgbox { -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
   #err { position: absolute; left: 20px; bottom: 110px; font-size: 20px; color: #ff6b6b; font-family: Arial, sans-serif; }
 </style>
 </head>
@@ -380,6 +382,11 @@
     const wrap = document.getElementById("fx"), cv = document.getElementById("fxc"), ctx = cv.getContext("2d");
     const W = 960, H = 540; cv.width = W; cv.height = H;   // demi-résolution : plus léger, et naturellement doux une fois agrandi
     const N = 16, K = 48;
+    // carbone : dessiné DERRIÈRE les rayons (destination-over) -> jamais par-dessus
+    let carbon = null; const tImg = new Image();
+    tImg.onload = () => { const t = document.createElement("canvas"); t.width = 16; t.height = 16;
+      const tc = t.getContext("2d"); tc.drawImage(tImg, 0, 0, 16, 16); carbon = ctx.createPattern(t, "repeat"); };
+    tImg.src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJ2IiB4MT0iMCIgeDI9IjEiIHkxPSIwIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDcwYjI0Ii8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzFhMjQ1MiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA3MGIyNCIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJoIiB4MT0iMCIgeDI9IjAiIHkxPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDUwODIwIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzExMWE0MCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA1MDgyMCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSIwIiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI3YpIi8+PHJlY3QgeD0iMCIgeT0iMTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjaCkiLz48cmVjdCB4PSIwIiB5PSIyNCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0idXJsKCNoKSIvPjxyZWN0IHg9IjgiIHk9IjAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI2gpIi8+PHJlY3QgeD0iOCIgeT0iMTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjaCkiLz48cmVjdCB4PSI4IiB5PSIyNCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0idXJsKCN2KSIvPjxyZWN0IHg9IjE2IiB5PSIwIiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI2gpIi8+PHJlY3QgeD0iMTYiIHk9IjgiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjaCkiLz48cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSIxNiIgeT0iMjQiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSIyNCIgeT0iMCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0idXJsKCNoKSIvPjxyZWN0IHg9IjI0IiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI3YpIi8+PHJlY3QgeD0iMjQiIHk9IjE2IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI3YpIi8+PHJlY3QgeD0iMjQiIHk9IjI0IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI2gpIi8+PC9zdmc+";
     const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
     const B1 = mk(480, 270), B2 = mk(240, 135), b1 = B1.getContext("2d"), b2 = B2.getContext("2d");
     const ORBS = Array.from({ length: 14 }, (_, i) => ({ x: ((i * 0.618) % 1) * W, y: ((i * 0.381 + 0.13) % 1) * H,
@@ -404,7 +411,7 @@
       const t = ts / 1000;
       for (let i = 0; i < cur.length; i++) for (let k = 0; k < 3; k++) cur[i][k] += (tgt[i][k] - cur[i][k]) * 0.05;
       ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = "#070b24"; ctx.fillRect(0, 0, W, H);
+      ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
       ctx.lineCap = "butt";
       const vx = W * 0.5, vy = -30, sw = Math.sin(t * 0.13) * W * 0.11, sw2 = Math.sin(t * 0.07 + 1) * W * 0.05;
@@ -438,6 +445,9 @@
         }
       }
       lights(t);
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = carbon || "#070b24"; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "source-over";
     }
     function lights(t) {
       // bokeh : disques de lumière flous qui dérivent lentement
