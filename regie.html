@@ -61,6 +61,25 @@
   .pill.on { background: var(--green); } .pill.off { background: #4a5278; }
   .pill.s-scheduled { background:#4a5278; } .pill.s-live { background: var(--orange); color:#111; }
   .pill.s-finished { background: var(--green); }
+  /* arbre des matchs (comme la vue d'ensemble) */
+  .tree { display: flex; gap: 14px; align-items: stretch; overflow-x: auto; padding-bottom: 6px; }
+  .tleft { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .tsec h3 { margin: 0 0 6px; padding-bottom: 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #c8d3ff; border-bottom: 2px solid var(--blue); }
+  .tsec.l h3 { border-bottom-color: var(--red); }
+  .tcols { display: flex; gap: 10px; align-items: stretch; }
+  .tcol { flex: 1 1 0; min-width: 230px; display: flex; flex-direction: column; }
+  .tcolh { text-align: center; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .tstack { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+  .tstack .match, .tfstack .match { margin: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6px; padding: 8px 10px; }
+  .tstack .match .name, .tfstack .match .name { grid-column: 1; flex: none; font-size: 13px; line-height: 1.25; }
+  .tstack .match .pill, .tfstack .match .pill { grid-column: 2; justify-self: end; }
+  .tstack .match .count, .tfstack .match .count { grid-column: 1 / -1; min-width: 0; text-align: left; font-size: 12px; margin-top: -2px; }
+  .tstack .match > button, .tfstack .match > button { width: 100%; padding: 6px 4px; font-size: 12px; }
+  .tstack .match > button:last-child, .tfstack .match > button:last-child { grid-column: 1 / -1; }
+  .tfinal { flex: none; width: 250px; display: flex; flex-direction: column; }
+  .tfinal h3 { margin: 0 0 6px; padding-bottom: 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #f2c94c; border-bottom: 2px solid #f2c94c; }
+  .tfstack { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .tfstack .match { border-color: #f2c94c; }
   .group { margin-top: 8px; }
   .group h3 { margin: 0 0 5px; font-size: 13px; color: #c8d3ff; }
   .match { display:flex; flex-wrap: wrap; align-items:center; gap: 6px 10px; padding: 6px 10px; margin-bottom: 4px; font-size: 13px;
@@ -434,6 +453,8 @@
   const showMatch = (m, scene) => updateBS({ current_match_id: m.id, scene },
     (scene === SCENE_RESULTS ? "Résultats à l'antenne : " : "Match à venir à l'antenne : ") + m.label);
   S.tab = "air";
+  // Changer de match à l'antenne sans changer l'écran affiché (bracket, vue d'ensemble…)
+  const selectMatch = m => updateBS({ current_match_id: m.id }, "Match à l'antenne : " + m.label + " (écran inchangé)");
   $("tabAir").onclick = () => { S.tab = "air"; render(); };
   $("tabEdit").onclick = () => { S.tab = "edit"; render(); };
   $("avenirBtn").onclick = () => updateBS({ scene: SCENE_VISIBLE }, "Écran : match à venir");
@@ -566,41 +587,63 @@
 
     const box = $("matches"); box.innerHTML = "";
     if (!S.matches.length) { box.appendChild(el("div", "empty", "Aucun match dans ce tournoi.")); return; }
-    const groups = new Map();
-    S.matches.slice().sort((a, b) => groupOrder(a) - groupOrder(b) || a.id - b.id).forEach(m => {
-      const k = groupTitle(m); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m);
-    });
-    groups.forEach((list, title) => {
-      const g = el("div", "group"); g.appendChild(el("h3", null, title));
-      list.forEach(m => {
-        const cur = m.id === S.bs.current_match_id;
-        const row = el("div", "match" + (cur ? " current" : ""));
-        row.appendChild(el("div", "name", m.label));
-        row.appendChild(el("span", "pill s-" + m.status, STATUS[m.status] || m.status));
-        const c = S.slots[m.id] || { placed: 0, total: 0 };
-        row.appendChild(el("div", "count" + (c.placed < c.total ? " warn" : ""), c.placed + "/" + c.total + " joueurs"));
-        row.classList.add(S.tab);
-        if (S.tab === "edit") {
-          // ----- Onglet saisie : modifier les résultats (n'affecte pas l'antenne) -----
-          const fb = el("button", "orange", m.status === "finished" ? "Corriger le classement" : "Terminer le match");
-          fb.disabled = !canControl(); fb.onclick = () => openRanking(m);
-          row.appendChild(fb);
-        } else {
-          // ----- Onglet antenne : choisir ce qui s'affiche -----
-          const liveA = cur && onAvenir, liveR = cur && visible && onRes;
-          const bA = el("button", liveA ? "live" : null, liveA ? "✓ À venir" : "À venir");
-          bA.disabled = !canControl(); bA.onclick = () => showMatch(m, SCENE_VISIBLE);
-          const bR = el("button", liveR ? "live" : null, liveR ? "✓ Résultats" : "Résultats");
-          const done = m.status === "finished";
-          bR.disabled = !canControl() || !done;
-          if (!done) bR.title = "Termine d'abord ce match (onglet Saisie des résultats)";
-          bR.onclick = () => showMatch(m, SCENE_RESULTS);
-          row.append(bA, bR);
-        }
-        g.appendChild(row);
+    // ----- Arbre des matchs, comme la vue d'ensemble de l'overlay : gagnants au-dessus, perdants en dessous, finale à droite -----
+    const rowFor = m => {
+    const cur = m.id === S.bs.current_match_id;
+    const row = el("div", "match" + (cur ? " current" : ""));
+    row.appendChild(el("div", "name", m.label));
+    row.appendChild(el("span", "pill s-" + m.status, STATUS[m.status] || m.status));
+    const c = S.slots[m.id] || { placed: 0, total: 0 };
+    row.appendChild(el("div", "count" + (c.placed < c.total ? " warn" : ""), c.placed + "/" + c.total + " joueurs"));
+    row.classList.add(S.tab);
+    if (S.tab === "edit") {
+      // ----- Onglet saisie : modifier les résultats (n'affecte pas l'antenne) -----
+      const fb = el("button", "orange", m.status === "finished" ? "Corriger le classement" : "Terminer le match");
+      fb.disabled = !canControl(); fb.onclick = () => openRanking(m);
+      row.appendChild(fb);
+    } else {
+      // ----- Onglet antenne : choisir ce qui s'affiche -----
+      const liveA = cur && onAvenir, liveR = cur && visible && onRes;
+      const bA = el("button", liveA ? "live" : null, liveA ? "✓ À venir" : "À venir");
+      bA.disabled = !canControl(); bA.onclick = () => showMatch(m, SCENE_VISIBLE);
+      const bR = el("button", liveR ? "live" : null, liveR ? "✓ Résultats" : "Résultats");
+      const done = m.status === "finished";
+      bR.disabled = !canControl() || !done;
+      if (!done) bR.title = "Termine d'abord ce match (onglet Saisie des résultats)";
+      bR.onclick = () => showMatch(m, SCENE_RESULTS);
+      const bS = el("button", cur ? "live" : null, cur ? "✓ À l'antenne" : "À l'antenne");
+      bS.disabled = !canControl() || cur; bS.title = "Met ce match à l'antenne sans changer l'écran affiché";
+      bS.onclick = () => selectMatch(m);
+      row.append(bA, bR, bS);
+    }
+      return row;
+    };
+    const section = (title, cls, list) => {
+      const sec = el("div", "tsec " + cls); sec.appendChild(el("h3", null, title));
+      const cols = el("div", "tcols");
+      const rounds = new Map();
+      list.slice().sort((a, b) => (a.bracket_round || 1) - (b.bracket_round || 1) || a.id - b.id)
+        .forEach(m => { const k = m.bracket_round || 1; if (!rounds.has(k)) rounds.set(k, []); rounds.get(k).push(m); });
+      rounds.forEach((ms, k) => {
+        const col = el("div", "tcol"); col.appendChild(el("div", "tcolh", "Tour " + k));
+        const stack = el("div", "tstack"); ms.forEach(m => stack.appendChild(rowFor(m)));
+        col.appendChild(stack); cols.appendChild(col);
       });
-      box.appendChild(g);
-    });
+      sec.appendChild(cols); return sec;
+    };
+    const byBr = br => S.matches.filter(m => m.bracket === br);
+    const tree = el("div", "tree"), left = el("div", "tleft");
+    if (byBr("winners").length) left.appendChild(section("Bracket des gagnants", "w", byBr("winners")));
+    if (byBr("losers").length) left.appendChild(section("Bracket des perdants", "l", byBr("losers")));
+    const others = S.matches.filter(m => !["winners", "losers", "final"].includes(m.bracket));
+    if (others.length) left.appendChild(section("Autres matchs", "w", others));
+    tree.appendChild(left);
+    if (byBr("final").length) {
+      const f = el("div", "tfinal"); f.appendChild(el("h3", null, "Finale"));
+      const st = el("div", "tfstack"); byBr("final").forEach(m => st.appendChild(rowFor(m)));
+      f.appendChild(st); tree.appendChild(f);
+    }
+    box.appendChild(tree);
   }
 
   // ---------- Terminer un match : classement des joueurs ----------
