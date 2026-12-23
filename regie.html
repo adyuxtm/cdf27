@@ -127,7 +127,7 @@
       <div class="ctl"><div class="cl">Match à l'antenne</div>
         <div class="cb"><button id="avenirBtn">Match à venir</button><button id="resBtn">Résultats</button><button id="chBtn">Champion</button></div></div>
       <div class="ctl"><div class="cl">Bracket</div>
-        <div class="cb"><button id="brWBtn">Gagnants</button><button id="brLBtn">Perdants</button><button id="brVBtn">Vue d'ensemble</button></div></div>
+        <div class="cb"><button id="brWBtn">Gagnants</button><button id="brLBtn">Perdants</button><button id="brVBtn">Vue d'ensemble</button><button id="seedBtn">Seeding</button></div></div>
       <div class="ctl"><div class="cl">Entre-matchs</div>
         <div class="cb"><input id="brkMin" type="number" min="0" max="120" value="5" title="Durée de la pause en minutes (0 = sans minuteur)"><span class="unit">min</span>
         <button id="entreBtn">Lancer</button></div></div>
@@ -195,6 +195,7 @@
   const SCENE_BRW = "bracket_gagnants";
   const SCENE_BRL = "bracket_perdants";
   const SCENE_BRV = "bracket_vue";
+  const SCENE_SEEDING = "seeding";
   const SCENE_ENTRE = "entre_matchs";
   const SCENE_JOUEUR = "joueur";
   const SCENE_CHAMPION = "champion";
@@ -202,7 +203,7 @@
   const SCENE_CS_JEU = "caster_jeu";
   const SCENE_CS_CAM = "caster_cam";
   const SCENE_NAMES = { [SCENE_VISIBLE]: "Match à venir", [SCENE_RESULTS]: "Résultats",
-                        [SCENE_BRW]: "Bracket des gagnants", [SCENE_BRL]: "Bracket des perdants", [SCENE_BRV]: "Vue d'ensemble", [SCENE_ENTRE]: "Entre-matchs", [SCENE_JOUEUR]: "Présentation joueur", [SCENE_CHAMPION]: "Champion", [SCENE_MESSAGE]: "Écran message", [SCENE_CS_JEU]: "Caster : jeu + cam", [SCENE_CS_CAM]: "Caster : cam plein écran" };
+                        [SCENE_BRW]: "Bracket des gagnants", [SCENE_BRL]: "Bracket des perdants", [SCENE_BRV]: "Vue d'ensemble", [SCENE_SEEDING]: "Résultats du seeding", [SCENE_ENTRE]: "Entre-matchs", [SCENE_JOUEUR]: "Présentation joueur", [SCENE_CHAMPION]: "Champion", [SCENE_MESSAGE]: "Écran message", [SCENE_CS_JEU]: "Caster : jeu + cam", [SCENE_CS_CAM]: "Caster : cam plein écran" };
 
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const $ = id => document.getElementById(id);
@@ -480,6 +481,7 @@
   $("brWBtn").onclick = () => showBracket(SCENE_BRW);
   $("brLBtn").onclick = () => showBracket(SCENE_BRL);
   $("brVBtn").onclick = () => showBracket(SCENE_BRV);
+  $("seedBtn").onclick = () => showBracket(SCENE_SEEDING);
   $("hideBtn").onclick = () => updateBS({ scene: SCENE_HIDDEN }, "Masqué");
   $("tournament").onchange = (e) => { S.tournamentId = Number(e.target.value); loadAll(); };
 
@@ -498,7 +500,7 @@
     $("airLabel").textContent = S.currentLabel || "Aucun match";
     const onRes = visible && S.bs.scene === SCENE_RESULTS;
     const onAvenir = visible && S.bs.scene === SCENE_VISIBLE;
-    const onBrW = visible && S.bs.scene === SCENE_BRW, onBrL = visible && S.bs.scene === SCENE_BRL, onBrV = visible && S.bs.scene === SCENE_BRV;
+    const onBrW = visible && S.bs.scene === SCENE_BRW, onBrL = visible && S.bs.scene === SCENE_BRL, onBrV = visible && S.bs.scene === SCENE_BRV, onSeed = visible && S.bs.scene === SCENE_SEEDING;
     const pill = $("airPill");
     pill.textContent = visible ? "À l'antenne · " + (SCENE_NAMES[S.bs.scene] || "Match à venir") : "Masqué";
     pill.className = "pill " + (visible ? "on" : "off");
@@ -509,6 +511,7 @@
     $("resBtn").title = notFinished ? "Termine d'abord ce match pour afficher ses résultats" : "";
     $("brWBtn").disabled = !canControl() || !S.matches.length || onBrW;
     $("brLBtn").disabled = !canControl() || !S.matches.length || onBrL;
+    $("seedBtn").disabled = !canControl() || !S.matches.length || onSeed;
     const ps = $("plSel"), sig = S.playersFor + ":" + (S.players || []).length;
     if (ps.dataset.sig !== sig) {
       const keep = ps.value; ps.innerHTML = "";
