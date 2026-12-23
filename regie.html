@@ -41,6 +41,13 @@
   .cb select { flex: 1 1 140px; min-width: 0; width: auto; }
   .cb input { width: 72px; text-align:center; }
   .cb .unit { color: var(--muted); font-size: 13px; margin-right: 4px; }
+  .ctl.wide { grid-column: 1 / -1; }
+  .cl .pill { margin-left: 10px; letter-spacing: 1px; }
+  .obsset { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .obsset label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+  .obsset h4 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .obsset .note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  @media (max-width: 700px) { .obsset { grid-template-columns: 1fr; } }
   .onair .label { font-size: 26px; font-weight: 700; }
   .pill { display:inline-block; padding: 3px 10px; font-size: 12px; font-weight: 700;
           letter-spacing: 1px; text-transform: uppercase; }
@@ -133,6 +140,21 @@
         <button class="red" id="msgTech">Problème technique</button><button id="msgFin">Fin</button></div></div>
       <div class="ctl"><div class="cl">Présenter un joueur</div>
         <div class="cb"><select id="plSel"></select><button id="plBtn">Présenter</button></div></div>
+      <div class="ctl wide"><div class="cl">Scènes OBS <span class="pill off" id="obsPill">Déconnecté</span></div>
+        <div class="cb" id="obsScenes"><span class="unit" id="obsHint">Non connecté à OBS.</span></div>
+        <div class="cb" style="margin-top:10px"><button id="obsConn">Se connecter à OBS</button><button class="ghost" id="obsCfg">Réglages</button></div>
+        <div class="obsset" id="obsSet" hidden>
+          <h4>Connexion (OBS : Outils → Réglages du serveur WebSocket)</h4>
+          <label>Adresse<input id="obsHost" type="text" placeholder="localhost"></label>
+          <label>Port<input id="obsPort" type="text" placeholder="4455" style="width:100%;text-align:left"></label>
+          <label style="grid-column:1/-1">Mot de passe du serveur WebSocket<input id="obsPwd" type="password" autocomplete="off"></label>
+          <h4>Lier l'overlay aux scènes OBS (le clic dans le panneau change aussi la scène OBS)</h4>
+          <label>Caster : jeu + cam<select id="mapCasterJeu"></select></label>
+          <label>Caster : cam centrée<select id="mapCasterCam"></select></label>
+          <label>Autres écrans de l'overlay<select id="mapOverlay"></select></label>
+          <label>Quand on masque l'overlay<select id="mapHidden"></select></label>
+          <div class="note">Les réglages sont mémorisés dans ce navigateur, sur cet ordinateur. « — ne pas changer — » laisse OBS tranquille.</div>
+        </div></div>
     </div>
   </div>
 
@@ -216,6 +238,8 @@
     S.role = prof ? prof.role : null;
     $("who").textContent = (prof && prof.display_name ? prof.display_name : S.user.email) + " · " + (S.role || "sans rôle");
     $("roleWarn").hidden = canControl();
+    drawObs();
+    if (OBS.cfg.auto && !OBS.connected && !OBS.ws) obsConnect();
     await loadAll();
     clearInterval(S.timer); S.timer = setInterval(loadAll, 4000);
     if (!S.channel) {
@@ -225,6 +249,115 @@
         .subscribe();
     }
   }
+
+  // ---------- OBS : pilotage via obs-websocket (v5, intégré à OBS 28+) ----------
+  // Le navigateur de la régie se connecte directement à OBS (ws://localhost:4455 si OBS est sur le même ordinateur).
+  const OBS = { ws: null, connected: false, scenes: [], current: null, pending: {}, seq: 0, hint: "Non connecté à OBS.", closing: false,
+                cfg: { host: "localhost", port: "4455", pwd: "", auto: false, map: { caster_jeu: "", caster_cam: "", overlay: "", hidden: "" } } };
+  try { const c = JSON.parse(localStorage.getItem("cdf_obs") || "{}"); Object.assign(OBS.cfg, c); OBS.cfg.map = Object.assign({ caster_jeu: "", caster_cam: "", overlay: "", hidden: "" }, c.map || {}); } catch (e) {}
+  const obsSave = () => { try { localStorage.setItem("cdf_obs", JSON.stringify(OBS.cfg)); } catch (e) {} };
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const sha256 = async txt => crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+
+  function obsReq(type, data) {
+    return new Promise((res, rej) => {
+      if (!OBS.ws || !OBS.connected) return rej(new Error("OBS n'est pas connecté"));
+      const id = "r" + (++OBS.seq);
+      OBS.pending[id] = { res, rej };
+      OBS.ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
+      setTimeout(() => { if (OBS.pending[id]) { delete OBS.pending[id]; rej(new Error("OBS ne répond pas")); } }, 4000);
+    });
+  }
+  function obsConnect() {
+    obsDisconnect(true);
+    const c = OBS.cfg;
+    OBS.hint = "Connexion à OBS…"; drawObs();
+    let ws;
+    try { ws = new WebSocket("ws://" + (c.host || "localhost") + ":" + (c.port || "4455")); }
+    catch (e) { OBS.hint = "Adresse OBS invalide."; drawObs(); return; }
+    OBS.ws = ws; let failedAuth = false;
+    ws.onmessage = async ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.op === 0) {                                    // Hello : on s'identifie (avec mot de passe si OBS en demande un)
+        const idf = { op: 1, d: { rpcVersion: 1 } };
+        if (m.d.authentication) {
+          const secret = b64(await sha256((c.pwd || "") + m.d.authentication.salt));
+          idf.d.authentication = b64(await sha256(secret + m.d.authentication.challenge));
+        }
+        ws.send(JSON.stringify(idf));
+      } else if (m.op === 2) {                             // Identified
+        OBS.connected = true; c.auto = true; obsSave(); OBS.hint = ""; obsRefresh();
+      } else if (m.op === 5) {                             // événements
+        const t = m.d.eventType;
+        if (t === "CurrentProgramSceneChanged") { OBS.current = m.d.eventData.sceneName; drawObs(); }
+        else if (/^Scene(ListChanged|Created|Removed|NameChanged)$/.test(t)) obsRefresh();
+      } else if (m.op === 7) {                             // réponse à une requête
+        const p = OBS.pending[m.d.requestId]; if (!p) return; delete OBS.pending[m.d.requestId];
+        if (m.d.requestStatus && m.d.requestStatus.result) p.res(m.d.responseData || {});
+        else p.rej(new Error((m.d.requestStatus && m.d.requestStatus.comment) || "requête refusée"));
+      }
+    };
+    ws.onerror = () => { if (!OBS.connected) { OBS.hint = "Impossible de joindre OBS : est-il ouvert, avec le serveur WebSocket activé ?"; } };
+    ws.onclose = ev => {
+      const was = OBS.connected; OBS.connected = false; OBS.pending = {};
+      if (ev.code === 4009) { OBS.hint = "Mot de passe OBS refusé."; failedAuth = true; c.auto = false; obsSave(); }
+      else if (OBS.closing) OBS.hint = "Non connecté à OBS.";
+      else if (was) OBS.hint = "Connexion à OBS perdue.";
+      else if (!OBS.hint || OBS.hint === "Connexion à OBS…") OBS.hint = "Impossible de joindre OBS : est-il ouvert, avec le serveur WebSocket activé ?";
+      OBS.closing = false; drawObs();
+    };
+  }
+  function obsDisconnect(silent) {
+    if (OBS.ws) { OBS.closing = !!silent ? false : true; try { OBS.ws.close(); } catch (e) {} OBS.ws = null; }
+    OBS.connected = false;
+    if (!silent) { OBS.cfg.auto = false; obsSave(); OBS.hint = "Non connecté à OBS."; drawObs(); }
+  }
+  async function obsRefresh() {
+    try {
+      const r = await obsReq("GetSceneList");
+      OBS.scenes = (r.scenes || []).map(s => s.sceneName).reverse();   // OBS renvoie la liste à l'envers
+      OBS.current = r.currentProgramSceneName;
+    } catch (e) { OBS.hint = "Erreur OBS : " + e.message; }
+    drawObs();
+  }
+  async function obsSwitch(name) {
+    try { await obsReq("SetCurrentProgramScene", { sceneName: name }); }
+    catch (e) { toast("OBS : " + e.message, true); }
+  }
+  // Après un changement d'écran de l'overlay : bascule la scène OBS liée (si réglée)
+  function obsFollow(scene) {
+    if (!OBS.connected || !scene) return;
+    const key = scene === "caster_jeu" ? "caster_jeu" : scene === "caster_cam" ? "caster_cam" : scene === "hidden" ? "hidden" : "overlay";
+    const target = OBS.cfg.map[key];
+    if (target && target !== OBS.current && OBS.scenes.includes(target)) obsSwitch(target);
+  }
+  function drawObs() {
+    const pill = $("obsPill");
+    pill.textContent = OBS.connected ? "Connecté" : "Déconnecté"; pill.className = "pill " + (OBS.connected ? "on" : "off");
+    $("obsConn").textContent = OBS.connected ? "Se déconnecter" : "Se connecter à OBS";
+    const box = $("obsScenes"); box.innerHTML = "";
+    if (!OBS.connected || !OBS.scenes.length) { box.appendChild(el("span", "unit", OBS.hint || "Aucune scène.")); }
+    else OBS.scenes.forEach(n => {
+      const b = el("button", n === OBS.current ? "live" : "ghost", (n === OBS.current ? "● " : "") + n);
+      b.disabled = !canControl(); b.onclick = () => obsSwitch(n); box.appendChild(b);
+    });
+    // listes de liaison
+    const maps = { mapCasterJeu: "caster_jeu", mapCasterCam: "caster_cam", mapOverlay: "overlay", mapHidden: "hidden" };
+    Object.keys(maps).forEach(id => {
+      const s = $(id), want = OBS.cfg.map[maps[id]] || "", sig = OBS.scenes.join("|") + "#" + want;
+      if (s.dataset.sig === sig) return;
+      s.innerHTML = ""; const o0 = el("option", null, "— ne pas changer —"); o0.value = ""; s.appendChild(o0);
+      const names = OBS.scenes.slice(); if (want && !names.includes(want)) names.push(want);
+      names.forEach(n => { const o = el("option", null, n); o.value = n; s.appendChild(o); });
+      s.value = want; s.dataset.sig = sig;
+    });
+  }
+  $("obsConn").onclick = () => { if (OBS.connected) obsDisconnect(); else obsConnect(); };
+  $("obsCfg").onclick = () => { $("obsSet").hidden = !$("obsSet").hidden; };
+  $("obsHost").value = OBS.cfg.host; $("obsPort").value = OBS.cfg.port; $("obsPwd").value = OBS.cfg.pwd;
+  [["obsHost", "host"], ["obsPort", "port"], ["obsPwd", "pwd"]].forEach(([id, k]) => $(id).oninput = e => { OBS.cfg[k] = e.target.value.trim(); obsSave(); });
+  [["mapCasterJeu", "caster_jeu"], ["mapCasterCam", "caster_cam"], ["mapOverlay", "overlay"], ["mapHidden", "hidden"]]
+    .forEach(([id, k]) => $(id).onchange = e => { OBS.cfg.map[k] = e.target.value; obsSave(); });
 
   // ---------- Données ----------
   async function loadAll() {
@@ -285,6 +418,7 @@
     if (error) { toast("Erreur : " + error.message, true); return; }
     if (!data || !data.length) { toast("Droits insuffisants : ton compte doit être arbitre ou admin.", true); return; }
     toast(okMsg); loadAll();
+    obsFollow(patch.scene);
   }
   const showMatch = (m, scene) => updateBS({ current_match_id: m.id, scene },
     (scene === SCENE_RESULTS ? "Résultats à l'antenne : " : "Match à venir à l'antenne : ") + m.label);
@@ -388,6 +522,7 @@
     ["csJeu", "csCam", "msgDep", "msgTech", "msgFin"].forEach(id => $(id).disabled = !canControl());
     $("brVBtn").disabled = !canControl() || !S.matches.length || onBrV;
     $("hideBtn").disabled = !canControl() || !visible;
+    drawObs();
 
     const sel = $("tournament"); sel.innerHTML = "";
     S.tournaments.forEach(t => { const o = el("option", null, t.name + " (" + t.slug + ")"); o.value = t.id; if (t.id === S.tournamentId) o.selected = true; sel.appendChild(o); });
