@@ -124,6 +124,9 @@
       <div class="ctl"><div class="cl">Entre-matchs</div>
         <div class="cb"><input id="brkMin" type="number" min="0" max="120" value="5" title="Durée de la pause en minutes (0 = sans minuteur)"><span class="unit">min</span>
         <button id="entreBtn">Lancer</button></div></div>
+      <div class="ctl"><div class="cl">Caster</div>
+        <div class="cb"><input id="csName" type="text" placeholder="Nom du caster" style="flex:1 1 100%;width:auto">
+        <button id="csJeu">Jeu + cam</button><button id="csCam">Cam plein écran</button></div></div>
       <div class="ctl"><div class="cl">Écrans message</div>
         <div class="cb"><input id="msgTxt" type="text" placeholder="Texte (facultatif)" style="flex:1 1 100%;width:auto">
         <button id="msgDep">Départ</button><input id="msgMin" type="number" min="0" max="180" value="10" style="width:64px" title="Minutes avant le début (0 = sans minuteur)"><span class="unit">min</span>
@@ -174,8 +177,10 @@
   const SCENE_JOUEUR = "joueur";
   const SCENE_CHAMPION = "champion";
   const SCENE_MESSAGE = "message";
+  const SCENE_CS_JEU = "caster_jeu";
+  const SCENE_CS_CAM = "caster_cam";
   const SCENE_NAMES = { [SCENE_VISIBLE]: "Match à venir", [SCENE_RESULTS]: "Résultats",
-                        [SCENE_BRW]: "Bracket des gagnants", [SCENE_BRL]: "Bracket des perdants", [SCENE_BRV]: "Vue d'ensemble", [SCENE_ENTRE]: "Entre-matchs", [SCENE_JOUEUR]: "Présentation joueur", [SCENE_CHAMPION]: "Champion", [SCENE_MESSAGE]: "Écran message" };
+                        [SCENE_BRW]: "Bracket des gagnants", [SCENE_BRL]: "Bracket des perdants", [SCENE_BRV]: "Vue d'ensemble", [SCENE_ENTRE]: "Entre-matchs", [SCENE_JOUEUR]: "Présentation joueur", [SCENE_CHAMPION]: "Champion", [SCENE_MESSAGE]: "Écran message", [SCENE_CS_JEU]: "Caster : jeu + cam", [SCENE_CS_CAM]: "Caster : cam plein écran" };
 
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const $ = id => document.getElementById(id);
@@ -318,6 +323,16 @@
       message_text: $("msgTxt").value.trim() || null,
       break_until: min > 0 ? new Date(Date.now() + min * 60000).toISOString() : null }, "Écran : " + label);
   };
+  // Scènes caster : le nom est mémorisé dans ce navigateur pour ne pas le retaper
+  try { $("csName").value = localStorage.getItem("cdf_caster") || ""; } catch (e) {}
+  const showCaster = (scene) => {
+    const name = $("csName").value.trim();
+    try { localStorage.setItem("cdf_caster", name); } catch (e) {}
+    return updateBS({ scene, caster_name: name || null,
+      current_match_id: S.bs.current_match_id || (S.matches[0] && S.matches[0].id) || null }, SCENE_NAMES[scene]);
+  };
+  $("csJeu").onclick = () => showCaster(SCENE_CS_JEU);
+  $("csCam").onclick = () => showCaster(SCENE_CS_CAM);
   $("msgDep").onclick = () => showMessage("depart", "départ");
   $("msgTech").onclick = () => showMessage("technique", "problème technique");
   $("msgFin").onclick = () => showMessage("fin", "fin");
@@ -370,7 +385,7 @@
     const fm = S.matches.find(m => m.bracket === "final");
     $("chBtn").disabled = !canControl() || !fm || fm.status !== "finished";
     $("chBtn").title = $("chBtn").disabled ? "Disponible quand la grande finale est terminée" : "";
-    ["msgDep", "msgTech", "msgFin"].forEach(id => $(id).disabled = !canControl());
+    ["csJeu", "csCam", "msgDep", "msgTech", "msgFin"].forEach(id => $(id).disabled = !canControl());
     $("brVBtn").disabled = !canControl() || !S.matches.length || onBrV;
     $("hideBtn").disabled = !canControl() || !visible;
 

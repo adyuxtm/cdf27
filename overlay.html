@@ -18,6 +18,7 @@
   }
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
   body.bg { background: radial-gradient(ellipse at 50% 30%, #1b2d63 0%, #0a1126 70%); }  /* fond par défaut ; ?bg=0 = transparent */
+  body.bg.clear { background: transparent; }   /* scènes caster : on voit le jeu / la cam d'OBS dessous */
 
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
            transform-origin: 0 0; font-family: var(--font); color: var(--white); }
@@ -194,6 +195,20 @@
   #msg.fin #msgBig { color: var(--gold); }
   #msg.zero #msgBig { color: var(--red); animation: blink 1s steps(2, start) infinite; }
 
+  /* ----- scènes caster (1 caster) ----- */
+  #caster { position: absolute; inset: 0; display: none; }
+  .cs-frame { position: absolute; box-sizing: border-box; border: 4px solid #fff;
+              box-shadow: 0 0 0 2px rgba(10,17,38,.7), 0 0 36px rgba(0,0,0,.65); }
+  .cs-frame::before { content: ""; position: absolute; left: -4px; right: -4px; top: -14px; height: 10px;
+                      background: linear-gradient(90deg, var(--blue) 33.3%, #fff 33.3% 66.6%, var(--red) 66.6%); }
+  .cs-plate { position: absolute; display: flex; flex-direction: column; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+  .cs-tag { background: var(--blue); color: #fff; font-size: 15px; font-weight: 800; letter-spacing: 5px; text-transform: uppercase; padding: 6px 18px; }
+  .cs-name { background: #fff; color: var(--navy); font-weight: 800; text-transform: uppercase; padding: 8px 22px 10px; white-space: nowrap;
+             clip-path: polygon(0 0, 100% 0, 100% 62%, 94% 100%, 0 100%); }
+  .cs-plate.big { min-width: 460px; }
+  .cs-plate.big .cs-tag { font-size: 20px; padding: 8px 26px; }
+  .cs-plate.big .cs-name { font-size: 64px; padding: 10px 40px 18px 26px; }
+
   #footer { position: absolute; left: 0; bottom: 0; width: 100%; height: 96px; opacity: 0;
             background: linear-gradient(90deg, var(--navy) 0%, var(--navy-2) 100%);
             display: flex; align-items: center; justify-content: space-between; padding: 0 90px; box-sizing: border-box; }
@@ -217,6 +232,7 @@
   <div id="bracket"></div>
   <div id="programme"></div>
   <div id="player"></div>
+  <div id="caster"></div>
   <div id="msg"><div id="msgLab"></div><div id="msgBig"></div></div>
   <div id="timer"><div id="tmh">Reprise dans</div><div id="tmv">--:--</div><div id="tml">Prochain match</div><div id="tmn"></div></div>
   <div id="footer">
@@ -267,6 +283,10 @@
   const plEl = document.getElementById("player");
   const msgEl = document.getElementById("msg"), msgLab = document.getElementById("msgLab"), msgBig = document.getElementById("msgBig");
   let curMsg = null;
+  const casterEl = document.getElementById("caster");
+  // Position et taille du cadre caméra dans la scène « Jeu + cam » (1920x1080). Place la source cam d'OBS exactement ici.
+  const CAM = { x: 1348, y: 640, w: 512, h: 288 };
+  const CASTER_DEFAULT = "Caster";
   let entrePhase = 0, curEntre = null;
   const colA = document.getElementById("colA"), colB = document.getElementById("colB");
   const titleEl = document.getElementById("title");
@@ -567,6 +587,25 @@
   }
   setInterval(tickMsg, 250);
 
+  function buildCaster(data) {
+    casterEl.innerHTML = "";
+    const name = data.name || CASTER_DEFAULT;
+    const plate = document.createElement("div"); plate.className = "cs-plate" + (data.kind === "cam" ? " big" : "");
+    const tag = document.createElement("div"); tag.className = "cs-tag"; tag.textContent = "Commentateur";
+    const nm = document.createElement("div"); nm.className = "cs-name"; nm.textContent = name;
+    plate.append(tag, nm);
+    if (data.kind === "jeu") {
+      const fr = document.createElement("div"); fr.className = "cs-frame";
+      Object.assign(fr.style, { left: CAM.x + "px", top: CAM.y + "px", width: CAM.w + "px", height: CAM.h + "px" });
+      Object.assign(plate.style, { left: CAM.x - 4 + "px", top: CAM.y + CAM.h + 8 + "px", width: CAM.w + 8 + "px" });
+      nm.style.fontSize = "36px"; nm.style.overflow = "hidden"; nm.style.textOverflow = "ellipsis";
+      casterEl.append(fr, plate);
+    } else {
+      Object.assign(plate.style, { left: "60px", bottom: "70px" });
+      casterEl.appendChild(plate);
+    }
+  }
+
   function applyEntrePhase() {
     brEl.style.display = entrePhase ? "none" : "flex";
     progEl.style.display = entrePhase ? "flex" : "none";
@@ -594,13 +633,17 @@
   }, window.PHASE_MS || 14000);
 
   function build(data) {
-    const isMsg = data.screen === "message";
+    const isMsg = data.screen === "message", isCs = data.screen === "caster";
+    document.body.classList.toggle("clear", isCs);
+    casterEl.style.display = isCs ? "block" : "none";
     msgEl.style.display = isMsg ? "flex" : "none";
     const isBr = data.screen === "bracket", isEn = data.screen === "entre", isPl = data.screen === "joueur" || data.screen === "champion";
     plEl.style.display = isPl ? "flex" : "none";
     document.getElementById("head").classList.toggle("compact", isBr || isEn);
     if (!isBr && !isEn) subEl.textContent = data.label || "";
-    gsap.set([brEl, progEl, timerEl, plEl, msgEl], { clearProps: "opacity,transform" });
+    gsap.set([brEl, progEl, timerEl, plEl, msgEl, casterEl], { clearProps: "opacity,transform" });
+    if (isCs) { cardsEl.style.display = "none"; resEl.style.display = "none"; brEl.style.display = "none"; progEl.style.display = "none";
+                timerEl.style.display = "none"; plEl.style.display = "none"; msgEl.style.display = "none"; return buildCaster(data); }
     if (isMsg) { cardsEl.style.display = "none"; resEl.style.display = "none"; brEl.style.display = "none";
                  progEl.style.display = "none"; timerEl.style.display = "none"; plEl.style.display = "none";
                  document.getElementById("head").classList.remove("compact"); return buildMessage(data); }
@@ -622,6 +665,12 @@
   // ---------- ANIMATIONS (GSAP) ----------
   function playIn(screen, done) {
     const tl = gsap.timeline({ onComplete: done });
+    if (screen === "caster") {   // pas d'en-tête ni de bandeau : seulement le cadre et le nom
+      gsap.set(["#head", "#footer"], { opacity: 0 });
+      tl.fromTo(".cs-frame", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" })
+        .fromTo(".cs-plate", { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, "-=0.25");
+      return;
+    }
     tl.fromTo("#head", { y: -70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" })
       .fromTo("#bar", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.out" }, "-=0.3")
       .fromTo("#footer", { y: 110, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, 0);
@@ -657,6 +706,7 @@
   }
   function playOut(screen, done) {
     const tl = gsap.timeline({ onComplete: done });
+    if (screen === "caster") { tl.to("#caster", { opacity: 0, duration: 0.35, ease: "power2.in" }); return; }
     if (screen === "avenir") tl.to(".card", { y: -60, opacity: 0, duration: 0.35, stagger: 0.04, ease: "power2.in" });
     else if (screen === "message") tl.to("#msg", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" });
     else if (screen === "joueur" || screen === "champion") tl.to("#player", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" });
@@ -700,6 +750,11 @@
     const { data: bs, error: e1 } = await db.from("broadcast_state")
       .select("*").eq("id", 1).single();
     if (e1) { errEl.textContent = "Erreur : " + e1.message; return; }
+    if (bs && (bs.scene === "caster_jeu" || bs.scene === "caster_cam")) {   // scènes caster : pas besoin de match
+      errEl.textContent = "";
+      const data = { screen: "caster", kind: bs.scene === "caster_cam" ? "cam" : "jeu", name: bs.caster_name || "" };
+      latest = { key: JSON.stringify(data), data }; render(); return;
+    }
     if (bs && bs.scene === "message") {   // pas besoin de match : départ, problème technique, fin
       errEl.textContent = "";
       const data = { screen: "message", kind: bs.message_kind || "depart", text: bs.message_text || "", breakUntil: bs.break_until || null };
