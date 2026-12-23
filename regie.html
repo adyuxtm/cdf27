@@ -135,8 +135,9 @@
         <div class="cb"><button id="avenirBtn">Match à venir</button><button id="resBtn">Résultats</button><button id="chBtn">Champion</button></div></div>
       <div class="ctl"><div class="cl">Bracket</div>
         <div class="cb"><button id="brWBtn">Gagnants</button><button id="brLBtn">Perdants</button><button id="brVBtn">Vue d'ensemble</button><button id="seedBtn">Seeding</button></div></div>
-      <div class="ctl"><div class="cl">Entre-matchs</div>
-        <div class="cb"><input id="brkMin" type="number" min="0" max="120" value="5" title="Durée de la pause en minutes (0 = sans minuteur)"><span class="unit">min</span>
+      <div class="ctl"><div class="cl">Entre-matchs · prochain match</div>
+        <div class="cb"><select id="nextSel" title="Match qui sera présenté comme prochain match à l'antenne" style="flex:1 1 100%;width:auto"></select>
+        <input id="brkMin" type="number" min="0" max="120" value="5" title="Durée de la pause en minutes (0 = sans minuteur)"><span class="unit">min</span>
         <button id="entreBtn">Lancer</button></div></div>
       <div class="ctl"><div class="cl">Caster</div>
         <div class="cb"><input id="csName" type="text" placeholder="Nom du caster" style="flex:1 1 100%;width:auto">
@@ -391,8 +392,8 @@
         const { data: sl } = await db.from("match_slots").select("match_id,player_id")
           .in("match_id", S.matches.map(m => m.id));
         (sl || []).forEach(s => {
-          const c = S.slots[s.match_id] || (S.slots[s.match_id] = { placed: 0, total: 0 });
-          c.total++; if (s.player_id != null) c.placed++;
+          const c = S.slots[s.match_id] || (S.slots[s.match_id] = { placed: 0, total: 0, ids: [] });
+          c.total++; if (s.player_id != null) { c.placed++; c.ids.push(s.player_id); }
         });
       }
     }
@@ -445,7 +446,7 @@
   };
   // Entre-matchs : minuteur lancé depuis la minute saisie (0 = pas de minuteur). Relancer remet le minuteur à zéro.
   $("entreBtn").onclick = () => {
-    const id = S.bs.current_match_id || (S.matches[0] && S.matches[0].id);
+    const id = parseInt($("nextSel").value, 10) || S.bs.current_match_id || (S.matches[0] && S.matches[0].id);
     if (!id) return toast("Aucun match dans ce tournoi", true);
     const min = Math.max(0, Math.min(120, parseInt($("brkMin").value, 10) || 0));
     return updateBS({ current_match_id: id, scene: SCENE_ENTRE,
@@ -528,6 +529,22 @@
       if (keep) ps.value = keep; ps.dataset.sig = sig;
     }
     $("plBtn").disabled = !canControl() || !ps.value;
+    // Prochain match : au choix du caster (les matchs ne se jouent pas forcément dans l'ordre)
+    const ns = $("nextSel"), names = {}; (S.players || []).forEach(p => { names[p.id] = p.name; });
+    const open = S.matches.filter(m => m.status !== "finished");
+    const nsig = S.tournamentId + ":" + open.map(m => m.id + (m.status === "live" ? "L" : "") + ":" + ((S.slots[m.id] || {}).placed || 0)).join(",") + ":" + (S.players || []).length;
+    if (ns.dataset.sig !== nsig) {
+      const keep = ns.value; ns.innerHTML = "";
+      open.forEach(m => {
+        const ids = (S.slots[m.id] || {}).ids || [];
+        const o = el("option", null, m.label + (m.status === "live" ? " (en cours)" : "") + " — " + (ids.length ? ids.map(i => names[i] || "?").join(", ") : "joueurs à venir"));
+        o.value = m.id; ns.appendChild(o);
+      });
+      if (keep && open.some(m => String(m.id) === keep)) ns.value = keep;
+      else { const d = open.find(m => m.id !== S.bs.current_match_id && m.status !== "live") || open.find(m => m.id !== S.bs.current_match_id) || open[0]; if (d) ns.value = d.id; }
+      ns.dataset.sig = nsig;
+    }
+    ns.disabled = !open.length;
     const fm = S.matches.find(m => m.bracket === "final");
     $("chBtn").disabled = !canControl() || !fm || fm.status !== "finished";
     $("chBtn").title = $("chBtn").disabled ? "Disponible quand la grande finale est terminée" : "";

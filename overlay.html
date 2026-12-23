@@ -58,7 +58,7 @@
   /* ----- écran : match à venir ----- */
   #cards { position: absolute; left: 72px; right: 72px; top: 400px; display: none; gap: 16px;
            justify-content: center; perspective: 1200px; }
-  .card { width: 210px; opacity: 0; }
+  .card { width: 210px; }
   .photo { position: relative; height: 250px; border: 1px solid var(--line);
            background: linear-gradient(160deg, var(--navy-2), var(--navy)); overflow: hidden; }
   .photo .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -77,7 +77,7 @@
 
   /* ----- écran : résultats du match ----- */
   #results { position: absolute; left: 190px; right: 190px; top: 390px; display: none; gap: 60px; }
-  .col { flex: 1; opacity: 0; }
+  .col { flex: 1; }
   .colh { height: 52px; display: flex; align-items: center; padding: 0 4px; font-family: var(--semi); font-size: 25px; font-weight: 700;
           letter-spacing: 6px; text-transform: uppercase; border-bottom: 4px solid var(--blue); }
   .col.q .colh { border-color: var(--green); } .col.d .colh { border-color: var(--red); } .col.n .colh { border-color: var(--blue-hi); }
@@ -98,7 +98,7 @@
   #head.compact #sub { font-size: 23px; }
   #head.compact #bar { margin-top: 8px; height: 4px; }
   #bracket { position: absolute; left: 60px; right: 60px; top: 262px; height: 690px; display: none; gap: 26px; }
-  .bcol { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; opacity: 0; }
+  .bcol { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
   .bch { height: 34px; flex: none; display: flex; align-items: center; justify-content: flex-start; font-family: var(--semi); font-size: 19px;
          font-weight: 700; letter-spacing: 5px; text-transform: uppercase; color: var(--muted);
          border-bottom: 2px solid var(--line); }
@@ -125,7 +125,7 @@
   /* ----- bracket : vue d'ensemble (statuts seulement) ----- */
   #bracket.ov { gap: 22px; }
   .ovleft { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
-  .ovband { flex: 1; min-height: 0; display: flex; flex-direction: column; opacity: 0; }
+  .ovband { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .ovbt { flex: none; font-family: var(--semi); font-size: 21px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase; color: #fff;
           padding: 0 0 6px 2px; border-bottom: 3px solid var(--blue-hi); margin-bottom: 8px; }
   .ovband.l .ovbt { border-color: var(--red); }
@@ -145,7 +145,7 @@
   .ovt.run .ic { background: #f2a900; color: #111; }
   .ovt.live { border-left-color: var(--red); border-color: var(--red); }
   .ovt.live .ic { background: var(--red); color: #fff; }
-  .ovfin { width: 270px; flex: none; display: flex; flex-direction: column; justify-content: center; opacity: 0; }
+  .ovfin { width: 270px; flex: none; display: flex; flex-direction: column; justify-content: center; }
   .ovfin .ovt { flex: none; height: 110px; max-height: none; flex-direction: column; justify-content: center; text-align: center; }
   .ovfin .ovt .nm { font-family: var(--disp); font-style: italic; font-weight: 800; text-transform: none; font-size: 28px; letter-spacing: 0; }
 
@@ -315,6 +315,10 @@
                          linear-gradient(180deg, rgba(4,7,22,.7) 0%, rgba(4,7,22,.25) 32%, rgba(4,7,22,.7) 100%); }
   /* cadres translucides : gros flou de ce qu'il y a derrière */
   .team, .plate, .rrow, .bbox, .ovt, .pgr, #timer, .pl-st, .pl-row, .sd-col, .msgbox { -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+  #tmp { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; width: 100%; text-align: left; }
+  #tmp:empty { display: none; }
+  .tmp-p { font-weight: 700; font-size: 17px; text-transform: uppercase; font-style: italic; color: #dfe6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+           padding: 5px 8px; border-left: 3px solid var(--blue-hi); background: rgba(255,255,255,.05); }
   #err { position: absolute; left: 20px; bottom: 110px; font-size: 20px; color: #ff6b6b; font-family: Arial, sans-serif; }
 </style>
 </head>
@@ -337,7 +341,7 @@
   <div id="seeding"></div>
   <div id="caster"></div>
   <div id="msg"><div id="msgLab"></div><div id="msgBig"></div></div>
-  <div id="timer"><div id="tmh">Reprise dans</div><div id="tmv">--:--</div><div id="tml">Prochain match</div><div id="tmn"></div></div>
+  <div id="timer"><div id="tmh">Reprise dans</div><div id="tmv">--:--</div><div id="tml">Prochain match</div><div id="tmn"></div><div id="tmp"></div></div>
   <div id="footer">
     <div class="l" id="footL">Coupe de France 2027</div>
     <div class="r" id="footR">BTM</div>
@@ -519,13 +523,17 @@
         const lg = document.createElement("img"); lg.className = "logo"; lg.src = p.team_logo_url;
         lg.onerror = () => lg.remove(); photo.appendChild(lg);
       }
-      const team = document.createElement("div"); team.className = "team"; team.textContent = p.team_name || "\u00A0";
+      const team = document.createElement("div"); team.className = "team";
+      const tsp = document.createElement("span"); tsp.style.cssText = "display:inline-block;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"; tsp.textContent = p.team_name || "\u00A0"; team.appendChild(tsp);
       const plate = document.createElement("div"); plate.className = "plate";
       const span = document.createElement("span"); span.textContent = p.display_name || "À déterminer";
       plate.appendChild(span);
       card.append(photo, team, plate); cardsEl.appendChild(card);
     });
     fitText(cardsEl.querySelectorAll(".plate span"), 178, 28, 12);
+    cardsEl.querySelectorAll(".team span").forEach(sp => {   // nom d'équipe : on réduit jusqu'à 11 px, puis « … »
+      let fs = 15; sp.style.fontSize = fs + "px";
+      while (sp.scrollWidth > sp.clientWidth + 0.5 && fs > 11) { fs -= 1; sp.style.fontSize = fs + "px"; } });
   }
 
   function buildResultats(data) {
@@ -558,7 +566,7 @@
     const total = data.matches.length, done = data.matches.filter(m => m.status === "finished").length;
     subEl.textContent = done + " / " + total + " matchs terminés";
     const state = m => m.status === "finished" ? ["done", "Terminé"]
-      : m.id === data.currentId ? ["live", "À l'antenne"]
+      : m.id === data.currentId ? ["live", data.screen === "entre" ? "Prochain" : "À l'antenne"]
       : m.status === "live" ? ["run", "En cours"] : ["sched", "Prévu"];
     const tile = (m, name) => {
       const [cls, txt] = state(m);
@@ -667,8 +675,10 @@
     brEl.classList.add("ov"); brEl.classList.add("side");
     buildOverview(data);
     titleEl.textContent = "Entre-matchs";
+    // Le match choisi dans la régie (current_match_id) passe en premier : les matchs ne se jouent pas forcément dans l'ordre.
     const upcoming = data.matches.filter(m => m.status !== "finished")
-      .sort((a, b) => (a.scheduled_at ? Date.parse(a.scheduled_at) : 9e15) - (b.scheduled_at ? Date.parse(b.scheduled_at) : 9e15) || a.id - b.id)
+      .sort((a, b) => (a.id === data.currentId ? -1 : 0) - (b.id === data.currentId ? -1 : 0)
+        || (a.scheduled_at ? Date.parse(a.scheduled_at) : 9e15) - (b.scheduled_at ? Date.parse(b.scheduled_at) : 9e15) || a.id - b.id)
       .slice(0, 5);
     progEl.innerHTML = "";
     const pt = document.createElement("div"); pt.className = "pg-t"; pt.textContent = "Au programme"; progEl.appendChild(pt);
@@ -684,6 +694,10 @@
     });
     if (!upcoming.length) { const e = document.createElement("div"); e.className = "pgr"; e.textContent = "Tous les matchs sont terminés"; progEl.appendChild(e); }
     tmnEl.textContent = upcoming.length ? upcoming[0].label : "";
+    // joueurs du prochain match, sous le minuteur
+    const tmp = document.getElementById("tmp"); tmp.innerHTML = "";
+    if (upcoming.length) (data.lineups[upcoming[0].id] || []).slice().sort((a, b) => a.slot - b.slot).forEach(p => {
+      const d = document.createElement("div"); d.className = "tmp-p"; d.textContent = p.display_name || "À déterminer"; tmp.appendChild(d); });
     curEntre = data; tickTimer();
   }
   function buildSeeding(data) {
@@ -899,13 +913,27 @@
     else buildBracket(data);
   }
 
+  // Le flou d'arrière-plan (backdrop-filter) disparaît si un PARENT a une opacité < 1 : on ne fait donc jamais fondre
+  // un conteneur, mais ses enfants (jusqu'aux éléments qui portent le flou, ou qui n'en contiennent pas).
+  const BLUR = ".team,.plate,.rrow,.bbox,.ovt,.pgr,#timer,.pl-st,.pl-row,.sd-col";
+  function fadeTargets(root, skip) {
+    const out = [];
+    const walk = el => { for (const c of el.children) {
+      if (skip && c.matches(skip)) continue;
+      if (c.matches(BLUR) || !c.querySelector(BLUR)) out.push(c); else walk(c); } };
+    walk(root); return out;
+  }
+  let footerOn = false;
+  function footerIn(tl, at) { if (footerOn) return; footerOn = true; tl.fromTo("#footer", { y: 110, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, at); }
+  function footerOff(tl, at) { if (!footerOn) return; footerOn = false; tl.to("#footer", { y: 110, opacity: 0, duration: 0.4, ease: "power2.in" }, at); }
+
   // ---------- ANIMATIONS (GSAP) ----------
   function playIn(screen, done) {
     const tl = gsap.timeline({ onComplete: done });
     if (screen === "caster") {   // pas d'en-tête ni de bandeau : seulement le cadre et le nom
       gsap.set("#head", { opacity: 0 });
-      if (casterKind !== "cam") gsap.set("#footer", { opacity: 0 });
-      else tl.fromTo("#footer", { y: 110, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0);
+      if (casterKind !== "cam") { gsap.set("#footer", { opacity: 0 }); footerOn = false; }
+      else footerIn(tl, 0);
       if (casterKind === "cam") tl.fromTo(".cs-bg", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0);
       tl.fromTo(".cs-frame", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" })
         .fromTo(".cs-plate", { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, "-=0.25");
@@ -913,11 +941,14 @@
     }
     tl.fromTo("#head", { y: -70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" })
       .fromTo("#bar", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.out" }, "-=0.3")
-      .fromTo("#footer", { y: 110, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, 0);
+      ;
+    footerIn(tl, 0);
     if (screen === "avenir") {
-      tl.fromTo(".card", { y: 140, opacity: 0, rotationX: -25 },
-                { y: 0, opacity: 1, rotationX: 0, duration: 0.7, stagger: 0.09, ease: "back.out(1.4)" }, "-=0.4")
-        .fromTo(".plate", { scaleX: 0 }, { scaleX: 1, duration: 0.4, stagger: 0.09, ease: "power2.out" }, "-=0.9");
+      tl.addLabel("b", "-=0.4");
+      tl.fromTo(".card", { y: 140, rotationX: -25 }, { y: 0, rotationX: 0, duration: 0.7, stagger: 0.09, ease: "back.out(1.4)" }, "b");
+      document.querySelectorAll(".card").forEach((c, i) =>
+        tl.fromTo(fadeTargets(c), { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, "b+=" + (i * 0.09)));
+      tl.fromTo(".plate", { scaleX: 0 }, { scaleX: 1, duration: 0.4, stagger: 0.09, ease: "power2.out" }, "b+=0.4");
     } else if (screen === "seeding") {
       tl.fromTo(".sd-col", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.12, ease: "power3.out" }, "-=0.3")
         .fromTo(".sd-row", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.35, stagger: 0.015, ease: "power2.out" }, "<0.1");
@@ -931,37 +962,55 @@
         .fromTo(".pl-row", { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.07, ease: "power3.out" }, "-=0.3");
     } else if (screen === "entre") {
       tl.fromTo("#timer", { x: 120, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, "-=0.3")
-        .fromTo(".ovband,.ovfin", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, ease: "power3.out" }, "<0.1")
-        .fromTo(".ovt", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, stagger: 0.03, ease: "back.out(1.6)" }, "<0.1");
+        .addLabel("o", "<0.1");
+      tl.fromTo(".ovband,.ovfin", { y: 30 }, { y: 0, duration: 0.5, stagger: 0.15, ease: "power3.out" }, "o");
+      document.querySelectorAll(".ovband,.ovfin").forEach((c, i) =>
+        tl.fromTo(fadeTargets(c, ".ovt"), { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, "o+=" + (i * 0.15)));
+      tl.fromTo(".ovt", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, stagger: 0.03, ease: "back.out(1.6)" }, "o+=0.1")
+        .fromTo(".pg-t,.pgr", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.08, ease: "power3.out" }, "o+=0.2");
     } else if (screen === "bracket") {
-      if (document.getElementById("bracket").classList.contains("ov"))
-        tl.fromTo(".ovband,.ovfin", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, ease: "power3.out" }, "-=0.3")
-          .fromTo(".ovt", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, stagger: 0.03, ease: "back.out(1.6)" }, "<0.1");
-      else tl.fromTo(".bcol", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.18, ease: "power3.out" }, "-=0.3")
-        .fromTo(".bbox", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.45, stagger: 0.06, ease: "back.out(1.6)" }, "<0.1");
+      tl.addLabel("o", "-=0.3");
+      if (document.getElementById("bracket").classList.contains("ov")) {
+        tl.fromTo(".ovband,.ovfin", { y: 30 }, { y: 0, duration: 0.5, stagger: 0.15, ease: "power3.out" }, "o");
+        document.querySelectorAll(".ovband,.ovfin").forEach((c, i) =>
+          tl.fromTo(fadeTargets(c, ".ovt"), { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, "o+=" + (i * 0.15)));
+        tl.fromTo(".ovt", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, stagger: 0.03, ease: "back.out(1.6)" }, "o+=0.1");
+      } else {
+        tl.fromTo(".bcol", { x: -60 }, { x: 0, duration: 0.5, stagger: 0.18, ease: "power3.out" }, "o");
+        document.querySelectorAll(".bcol").forEach((c, i) =>
+          tl.fromTo(fadeTargets(c, ".bbox"), { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, "o+=" + (i * 0.18)));
+        tl.fromTo(".bbox", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.45, stagger: 0.06, ease: "back.out(1.6)" }, "o+=0.1");
+      }
     } else {
-      tl.fromTo(".col", { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.15 }, "-=0.3")
-        .fromTo("#colA .rrow", { x: -180, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "power3.out" }, "<")
-        .fromTo("#colB .rrow", { x: 180, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "power3.out" }, "<0.15")
+      tl.addLabel("o", "-=0.3");
+      document.querySelectorAll(".col").forEach((c, i) =>
+        tl.fromTo(fadeTargets(c, ".rrow"), { opacity: 0 }, { opacity: 1, duration: 0.3 }, "o+=" + (i * 0.15)));
+      tl.fromTo("#colA .rrow", { x: -180, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "power3.out" }, "o")
+        .fromTo("#colB .rrow", { x: 180, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "power3.out" }, "o+=0.15")
         .fromTo(".rr-rank", { scale: 0 }, { scale: 1, duration: 0.3, stagger: 0.05, ease: "back.out(3)" }, "-=0.6");
     }
   }
-  function playOut(screen, done) {
+  function playOut(screen, done, keepFooter) {
     const tl = gsap.timeline({ onComplete: done });
     if (screen === "caster") {
       tl.to("#caster", { opacity: 0, duration: 0.35, ease: "power2.in" });
-      if (casterKind === "cam") tl.to("#footer", { y: 110, opacity: 0, duration: 0.35, ease: "power2.in" }, 0);
+      if (!keepFooter) footerOff(tl, 0);
       return;
     }
-    if (screen === "avenir") tl.to(".card", { y: -60, opacity: 0, duration: 0.35, stagger: 0.04, ease: "power2.in" });
-    else if (screen === "seeding") tl.to(".sd-col", { y: -40, opacity: 0, duration: 0.4, stagger: 0.06, ease: "power2.in" });
-    else if (screen === "message") tl.to("#msg", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" });
-    else if (screen === "joueur" || screen === "champion") tl.to("#player", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" });
-    else if (screen === "entre") tl.to("#bracket,#programme,#timer", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" });
-    else if (screen === "bracket") tl.to(".bcol,.ovband,.ovfin", { y: -40, opacity: 0, duration: 0.4, stagger: 0.06, ease: "power2.in" });
-    else tl.to(".col", { y: -40, opacity: 0, duration: 0.4, stagger: 0.08, ease: "power2.in" });
-    tl.to("#head", { y: -50, opacity: 0, duration: 0.4, ease: "power2.in" }, 0)
-      .to("#footer", { y: 110, opacity: 0, duration: 0.4, ease: "power2.in" }, 0);
+    const out = (sel, y, st) => {   // le conteneur glisse, ses enfants s'estompent (le flou reste cohérent)
+      const els = [...document.querySelectorAll(sel)];
+      tl.to(els, { y, duration: 0.4, stagger: st, ease: "power2.in" }, 0);
+      els.forEach((c, i) => tl.to(fadeTargets(c), { opacity: 0, duration: 0.35, ease: "power2.in" }, i * st));
+    };
+    if (screen === "avenir") out(".card", -60, 0.04);
+    else if (screen === "seeding") tl.to(".sd-col", { y: -40, opacity: 0, duration: 0.4, stagger: 0.06, ease: "power2.in" }, 0);
+    else if (screen === "message") tl.to("#msg", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" }, 0);
+    else if (screen === "joueur" || screen === "champion") out("#player", -40, 0);
+    else if (screen === "entre") { out("#bracket,#programme", -40, 0); tl.to("#timer", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" }, 0); }
+    else if (screen === "bracket") out(".bcol,.ovband,.ovfin", -40, 0.06);
+    else out(".col", -40, 0.08);
+    tl.to("#head", { y: -50, opacity: 0, duration: 0.4, ease: "power2.in" }, 0);
+    if (!keepFooter) footerOff(tl, 0);
   }
 
   // ---------- LOGIQUE : une animation à la fois, toujours sur la dernière donnée reçue ----------
@@ -989,7 +1038,8 @@
       build(next.data);
       playIn(next.data.screen, () => { shownKey = next.key; shownScreen = next.data.screen; shownWhich = next.data.which || null; busy = false; render(); });
     };
-    if (shownScreen) playOut(shownScreen, showNext); else showNext();
+    if (shownScreen) playOut(shownScreen, showNext, !!next.data);
+    else { if (!next.data && footerOn) { footerOn = false; gsap.to("#footer", { y: 110, opacity: 0, duration: 0.4, ease: "power2.in" }); } showNext(); }
   }
   const hide = () => { latest = { key: "none", data: null }; render(); };
 
