@@ -33,6 +33,10 @@
     --script: 'Cinzel Decorative', Georgia, serif;
     --font: var(--sans);
   }
+  body.noline { --line: transparent; }
+  body.noline .ch-photo, body.noline .cs-frame { border-color: transparent !important; }
+  body.noline .bbox.live { border-color: transparent; }
+  body.noline .cs-frame, body.noline .cs-plate { box-shadow: none; }   /* ?frames=0 : cadres sans contours fins (les barres de couleur restent) */
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
   body.bg { background: #070b24; }   /* fond par défaut ; ?bg=0 = transparent */
   body.bg.clear { background: transparent; }   /* scènes caster : on voit le jeu / la cam d'OBS dessous */
@@ -42,7 +46,7 @@
 
   /* ----- fond animé : voies en perspective (canvas) ----- */
   #fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; }
-  #fxc { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: .9; }
+  #fxc { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: .68; }
   #fxshade { position: absolute; inset: 0;
              background: radial-gradient(ellipse at 52% 48%, rgba(7,11,36,0) 18%, rgba(7,11,36,.78) 100%),
                          linear-gradient(180deg, rgba(7,11,36,.6) 0%, rgba(7,11,36,0) 32%, rgba(7,11,36,.55) 100%); }
@@ -53,7 +57,7 @@
          letter-spacing: 6px; color: var(--muted); min-height: 32px; }
   #title { order: 0; margin-top: 2px; font-family: var(--disp); font-style: italic; font-size: 112px; font-weight: 800;
            line-height: 1.12; letter-spacing: -1px; }
-  #bar { order: 1; width: 84px; height: 5px; margin: 12px 0 0; background: var(--red); transform-origin: 0 50%; }
+  #bar { order: 1; width: 84px; height: 5px; margin: 12px 0 0; background: var(--acc1, var(--red)); transform-origin: 0 50%; }
 
   /* ----- écran : match à venir ----- */
   #cards { position: absolute; left: 72px; right: 72px; top: 385px; display: none; gap: 16px;
@@ -152,7 +156,7 @@
   /* grande finale en doré (vue d'ensemble) */
   .ovfin .ovt, .ovfin .ovt.sched, .ovfin .ovt.done, .ovfin .ovt.run, .ovfin .ovt.live { border-color: var(--gold); border-left-color: var(--gold); }
   .ovfin .ovt .ic { background: var(--gold); color: #111; }
-  .ovfin .ovt .nm { color: #ffe9a8; }
+  .ovfin .ovt .nm { color: var(--gold); }
 
   /* ----- écran : entre-matchs ----- */
   #bracket.side { right: 520px; }
@@ -190,17 +194,17 @@
   .pl-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
   .pl-plate { flex: none; height: 150px; display: flex; align-items: center; padding: 0 2px; color: #fff;
               font-family: var(--cond); font-style: italic; font-weight: 800; text-transform: uppercase; transform-origin: 0 50%;
-              border-bottom: 4px solid var(--red); }
+              border-bottom: 4px solid var(--acc1, var(--red)); }
   .pl-plate span { white-space: nowrap; display: inline-block; font-size: 120px; line-height: 1; letter-spacing: 1px; }
   .pl-meta { flex: none; font-family: var(--semi); font-size: 28px; font-weight: 600; letter-spacing: 6px; text-transform: uppercase; color: var(--muted); min-height: 34px; }
   .pl-stats { flex: none; display: flex; gap: 16px; }
-  .pl-st { flex: 1; padding: 12px 16px 12px; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--blue-hi); text-align: center; }
+  .pl-st { flex: 1; padding: 12px 16px 12px; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--acc2, var(--blue-hi)); text-align: center; }
   .pl-st b { display: block; font-family: var(--cond); font-size: 66px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
   .pl-st i { display: block; margin-top: 2px; font-family: var(--semi); font-style: normal; font-size: 15px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); }
-  .pl-pt { flex: none; font-family: var(--semi); font-size: 19px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase; padding: 0 0 6px 2px; border-bottom: 3px solid var(--red); }
+  .pl-pt { flex: none; font-family: var(--semi); font-size: 19px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase; padding: 0 0 6px 2px; border-bottom: 3px solid var(--acc1, var(--red)); }
   .pl-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
   .pl-row { flex: 1; max-height: 58px; display: flex; align-items: center; gap: 18px; padding: 0 20px; background: var(--panel);
-            border: 1px solid var(--line); border-left: 6px solid #5b6a94; }
+            border: 1px solid var(--line); border-left: 6px solid var(--acc2, #5b6a94); }
   .pl-row .nm { flex: 1; font-family: var(--cond); font-size: 30px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pl-row .bk { font-family: var(--semi); font-size: 15px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); }
   .pl-row .rk { min-width: 86px; text-align: center; font-family: var(--cond); font-size: 26px; font-weight: 700; padding: 1px 10px; background: rgba(255,255,255,.14); }
@@ -314,6 +318,7 @@
   .pgr .tm { font-weight: 800; font-size: 44px; }
   .photo .ph, .pl-photo .ph { font-weight: 800; }
   .ovfin .ovt .nm { font-weight: 800; text-transform: none; }
+  #bracket .ovfin .ovt .nm, #bracket.side .ovfin .ovt .nm { white-space: pre-line; text-align: center; line-height: 1.15; overflow: visible; }
   /* ----- fond plus sombre ----- */
   #fxc { opacity: 1; }
   #fxshade { background: radial-gradient(ellipse at 52% 48%, rgba(4,7,22,.25) 10%, rgba(4,7,22,.88) 100%),
@@ -322,6 +327,7 @@
   .team, .plate, .rrow, .bbox, .ovt, .pgr, #timer, .pl-st, .pl-row, .sd-col, .msgbox { -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
   #tmp { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; width: 100%; text-align: left; }
   #tmp:empty { display: none; }
+  #tmv { font-family: 'Cinzel Decorative', Georgia, serif; font-style: normal; font-weight: 700; font-size: 92px; letter-spacing: 0; white-space: nowrap; }
   .tmp-p { font-weight: 700; font-size: 17px; text-transform: uppercase; font-style: italic; color: #dfe6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
            padding: 5px 8px; border-left: 3px solid var(--blue-hi); background: rgba(255,255,255,.05); }
   /* logos d'équipe */
@@ -372,6 +378,7 @@
   // ------------------------------
 
   // Fond affiché par défaut. Ajouter ?bg=0 à l'adresse pour un fond transparent (superposition sur le jeu).
+  if (new URLSearchParams(location.search).get("frames") === "0") document.body.classList.add("noline");
   if (new URLSearchParams(location.search).get("bg") !== "0") {
     document.body.classList.add("bg");
     if (BACKGROUND_IMAGE) {
@@ -393,6 +400,10 @@
   window.addEventListener("resize", fit); fit();
 
   // ---------- FOND ANIMÉ : voies lumineuses en perspective ----------
+  const NO_CARBON = new URLSearchParams(location.search).get('carbon') !== '1';   // plus de carbone par défaut ; ?carbon=1 pour le remettre
+  const NO_RAYS = new URLSearchParams(location.search).get('rays') === '0';   // test : fond couleur + carbone, sans rayons
+  const FX_GLOW = (() => { const v = parseFloat(new URLSearchParams(location.search).get('fxGlow')); return v >= 0 ? v : 0.6; })();   // luminosité des rayons (1 = ancienne ; URL : ?fxGlow=0.4)
+  const FLAG = new URLSearchParams(location.search).get('wave') !== '0';   // fond « tissu ondulant » derrière les rayons (?wave=0 pour le couper)
   const FX_SPEED = (() => { const v = parseFloat(new URLSearchParams(location.search).get('fxSpeed')); return v > 0 ? v : 0.45; })();
   const FX = (() => {
     const wrap = document.getElementById("fx"), cv = document.getElementById("fxc"), ctx = cv.getContext("2d");
@@ -403,6 +414,8 @@
     tImg.onload = () => { const t = document.createElement("canvas"); t.width = 16; t.height = 16;
       const tc = t.getContext("2d"); tc.drawImage(tImg, 0, 0, 16, 16); carbon = ctx.createPattern(t, "repeat"); };
     tImg.src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJ2IiB4MT0iMCIgeDI9IjEiIHkxPSIwIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDcwYjI0Ii8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzFhMjQ1MiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA3MGIyNCIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJoIiB4MT0iMCIgeDI9IjAiIHkxPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDUwODIwIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzExMWE0MCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA1MDgyMCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSIwIiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI3YpIi8+PHJlY3QgeD0iMCIgeT0iMTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjaCkiLz48cmVjdCB4PSIwIiB5PSIyNCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0idXJsKCNoKSIvPjxyZWN0IHg9IjgiIHk9IjAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI2gpIi8+PHJlY3QgeD0iOCIgeT0iMTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjaCkiLz48cmVjdCB4PSI4IiB5PSIyNCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0idXJsKCN2KSIvPjxyZWN0IHg9IjE2IiB5PSIwIiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI2gpIi8+PHJlY3QgeD0iMTYiIHk9IjgiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjaCkiLz48cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSIxNiIgeT0iMjQiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InVybCgjdikiLz48cmVjdCB4PSIyNCIgeT0iMCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0idXJsKCNoKSIvPjxyZWN0IHg9IjI0IiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI3YpIi8+PHJlY3QgeD0iMjQiIHk9IjE2IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI3YpIi8+PHJlY3QgeD0iMjQiIHk9IjI0IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSJ1cmwoI2gpIi8+PC9zdmc+";
+    const SW = 160, SH = 90, silkCv = document.createElement('canvas'); silkCv.width = SW; silkCv.height = SH;
+    const sctx = silkCv.getContext('2d'), silk = sctx.createImageData(SW, SH);
     const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
     const B1 = mk(480, 270), B2 = mk(240, 135), b1 = B1.getContext("2d"), b2 = B2.getContext("2d");
     const ORBS = Array.from({ length: 14 }, (_, i) => ({ x: ((i * 0.618) % 1) * W, y: ((i * 0.381 + 0.13) % 1) * H,
@@ -433,9 +446,11 @@
       const vx = W * 0.5, vy = -30, sw = Math.sin(t * 0.13) * W * 0.11, sw2 = Math.sin(t * 0.07 + 1) * W * 0.05;
       // halo au point de fuite
       const g = ctx.createRadialGradient(vx, 40, 10, vx, 40, 330);
-      const hc = cur[0]; g.addColorStop(0, "rgba(" + hc.map(Math.round).join(",") + ",.35)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      const hc = cur[0]; g.addColorStop(0, "rgba(" + hc.map(Math.round).join(",") + "," + (0.35 * FX_GLOW).toFixed(3) + ")"); g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, 380);
-      for (let i = 0; i < N; i++) {
+      if (NO_RAYS) { const fg = ctx.createLinearGradient(0, H, 0, 0), fc = cur[0].map(Math.round).join(",");
+        fg.addColorStop(0, "rgba(" + fc + ",.45)"); fg.addColorStop(1, "rgba(" + fc + ",.08)"); ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H); }
+      for (let i = 0; i < (NO_RAYS ? 0 : N); i++) {
         const u = (i + 0.5) / N * 2 - 1, ci = i % 6;
         const lc = cur[ci], pc = cur[6 + ci];
         const bx = vx + u * W * 0.9, by = H + 70;
@@ -450,7 +465,7 @@
           let ph = (d * 0.26 - t * sp + off) % 1; if (ph < 0) ph += 1;
           const pulse = Math.exp(-Math.pow((ph - 0.5) / 0.09, 2));
           const w = 1.1 + 15 * Math.pow(p, 1.7);
-          const a = 0.2 * (0.25 + 0.75 * p), pa = 0.7 * pulse * (0.3 + 0.7 * p);
+          const a = FX_GLOW * 0.2 * (0.25 + 0.75 * p), pa = FX_GLOW * 0.7 * pulse * (0.3 + 0.7 * p);
           ctx.lineWidth = w * 3.4; ctx.strokeStyle = "rgba(" + lc.map(Math.round).join(",") + "," + (a * 0.55).toFixed(3) + ")";
           ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
           ctx.lineWidth = w; ctx.strokeStyle = "rgba(" + lc.map(Math.round).join(",") + "," + a.toFixed(3) + ")";
@@ -460,9 +475,29 @@
           px = x; py = y;
         }
       }
-      lights(t);
+      if (!NO_RAYS) lights(t);
+      if (FLAG) {   // tissu / soie : plis diagonaux doux qui ondulent, dans la couleur du thème
+        const base = cur[0], hi = cur[2];
+        const bR = 7 + (base[0] - 7) * 0.5, bG = 11 + (base[1] - 11) * 0.5, bB = 36 + (base[2] - 36) * 0.5;
+        const hR = bR + (hi[0] - bR) * 0.32, hG = bG + (hi[1] - bG) * 0.32, hB = bB + (hi[2] - bB) * 0.32;
+        const d = silk.data, c1 = 0.8, s1 = 0.6;
+        const hf = (u, v) => { const p = u * c1 + v * s1;
+          return Math.sin(p * 7.5 + t * 0.9 + 1.3 * Math.sin(u * 3 + t * 0.35))
+               + 0.55 * Math.sin(p * 14 - t * 0.7 + v * 4)
+               + 0.30 * Math.sin(u * 5 + v * 9 + t * 0.45); };
+        let o = 0;
+        for (let y = 0; y < SH; y++) { const v = y / SH;
+          for (let x = 0; x < SW; x++) { const u = x / SW;
+            const sh = (hf(u + 0.012, v + 0.008) - hf(u, v)) * 9;   // pente le long de la direction de la lumière
+            const k = Math.max(-1, Math.min(1, sh)), e = (u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5), vg = 1 - 0.7 * e;
+            const m = k > 0 ? k : 0, dk = k < 0 ? 1 + k * 0.32 : 1;
+            d[o++] = (bR * dk + (hR - bR) * m) * vg; d[o++] = (bG * dk + (hG - bG) * m) * vg; d[o++] = (bB * dk + (hB - bB) * m) * vg; d[o++] = 255; } }
+        sctx.putImageData(silk, 0, 0);
+        ctx.globalCompositeOperation = "destination-over"; ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(silkCv, 0, 0, W, H);   // derrière les rayons, sans être floutée/ajoutée par les lights
+      }
       ctx.globalCompositeOperation = "destination-over";
-      ctx.fillStyle = carbon || "#070b24"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = (NO_CARBON ? null : carbon) || "#070b24"; ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = "source-over";
     }
     function lights(t) {
@@ -477,8 +512,8 @@
       b1.globalCompositeOperation = "copy"; b1.filter = "blur(4px)"; b1.drawImage(cv, 0, 0, 480, 270);
       b2.globalCompositeOperation = "copy"; b2.filter = "blur(10px)"; b2.drawImage(cv, 0, 0, 240, 135);
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.85; ctx.drawImage(B1, 0, 0, W, H);
-      ctx.globalAlpha = 1; ctx.drawImage(B2, 0, 0, W, H); ctx.drawImage(B2, 0, 0, W, H);
+      ctx.globalAlpha = 0.85 * FX_GLOW; ctx.drawImage(B1, 0, 0, W, H);
+      ctx.globalAlpha = 0.7 * FX_GLOW; ctx.drawImage(B2, 0, 0, W, H); ctx.drawImage(B2, 0, 0, W, H);
       ctx.globalAlpha = 1;
     }
     return {
@@ -586,13 +621,13 @@
     subEl.textContent = done + " / " + total + " matchs terminés";
     const state = m => m.status === "finished" ? ["done", "Terminé"]
       : m.id === data.currentId ? ["live", data.screen === "entre" ? "Prochain" : "À l'antenne"]
-      : m.status === "live" ? ["run", "En cours"] : ["sched", "Prévu"];
+      : m.status === "live" ? ["run", "En cours"] : ["sched", ""];
     const tile = (m, name) => {
       const [cls, txt] = state(m);
       const t = document.createElement("div"); t.className = "ovt " + cls;
       const n = document.createElement("span"); n.className = "nm"; n.textContent = name;
       const i = document.createElement("span"); i.className = "ic"; i.textContent = txt;
-      t.append(n, i); return t;
+      if (txt) t.append(n, i); else t.append(n); return t;
     };
     const short = m => { const k = (m.label.match(/(\d+)\s*$/) || [])[1]; return k ? "Match " + k : m.label; };
     brEl.innerHTML = "";
@@ -616,7 +651,7 @@
       const f = document.createElement("div"); f.className = "ovfin";
       const ch = document.createElement("div"); ch.className = "ovbt"; ch.textContent = "Finale";
       ch.style.borderColor = "var(--gold)";
-      f.appendChild(ch); fin.forEach(m => f.appendChild(tile(m, "Grande finale")));
+      f.appendChild(ch); fin.forEach(m => f.appendChild(tile(m, "Grande\nfinale")));
       brEl.appendChild(f);
     }
   }
@@ -953,8 +988,11 @@
     else if (sc === "message") th = data.kind === "tech" ? "red" : data.kind === "fin" ? "gold" : "blue";
     FX.setTheme(th);
     const tok = ++fxToken;
-    if (sc === "joueur" && data.player && data.player.team_logo_url)   // rayons aux couleurs de la team du joueur
-      logoColors(data.player.team_logo_url).then(col => { if (col && tok === fxToken) FX.setColors(col.c1, col.c2); });
+    const bs = document.body.style; bs.removeProperty("--acc1"); bs.removeProperty("--acc2");   // traits : couleurs par défaut
+    if (sc === "joueur" && data.player && data.player.team_logo_url)   // rayons ET traits aux couleurs de la team du joueur (seulement s'il y a un logo)
+      logoColors(data.player.team_logo_url).then(col => { if (col && tok === fxToken) { FX.setColors(col.c1, col.c2);
+        const rgb = c => "rgb(" + c.map(Math.round).join(",") + ")";
+        bs.setProperty("--acc1", rgb(col.c1)); bs.setProperty("--acc2", rgb(col.c2 || col.c1)); } });
     const cs = sc === "caster", cam = cs && data.kind === "cam";
     FX.show(!cs || cam);   // scène « Jeu + cam » : on voit le jeu, pas de fond
     if (cam) { const R = CAM_CENTER, x1 = R.x, y1 = R.y, x2 = R.x + R.w, y2 = R.y + R.h;
