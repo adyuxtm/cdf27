@@ -310,6 +310,7 @@
     font-family: 'Cinzel Decorative', Georgia, serif; font-style: normal; }
   #title { font-weight: 800; font-size: 88px; text-transform: none; letter-spacing: 0; line-height: 1.12; padding-top: 18px; margin-top: 0; }   /* marge pour les accents (À, É…) de Cinzel, qui montent haut */
   #head.compact #title { font-size: 64px; padding-top: 14px; }
+  .cs-name { font-family: 'Cinzel Decorative', Georgia, serif; font-style: normal; font-weight: 700; letter-spacing: 1px; }
   .pl-plate span { font-weight: 800; text-transform: none; }
   .pl-st b { font-weight: 800; font-size: 62px; }
   .rr-rank { font-weight: 800; font-size: 44px; }
@@ -404,6 +405,7 @@
   const NO_RAYS = new URLSearchParams(location.search).get('rays') === '0';   // test : fond couleur + carbone, sans rayons
   const FX_GLOW = (() => { const v = parseFloat(new URLSearchParams(location.search).get('fxGlow')); return v >= 0 ? v : 0.6; })();   // luminosité des rayons (1 = ancienne ; URL : ?fxGlow=0.4)
   const FLAG = new URLSearchParams(location.search).get('wave') !== '0';   // fond « tissu ondulant » derrière les rayons (?wave=0 pour le couper)
+  const FX_FPS = (() => { const v = parseFloat(new URLSearchParams(location.search).get('fps')); return v > 0 ? Math.min(v, 120) : 60; })();   // images/s du fond animé (?fps=30 pour alléger)
   const FX_SPEED = (() => { const v = parseFloat(new URLSearchParams(location.search).get('fxSpeed')); return v > 0 ? v : 0.45; })();
   const FX = (() => {
     const wrap = document.getElementById("fx"), cv = document.getElementById("fxc"), ctx = cv.getContext("2d");
@@ -435,10 +437,10 @@
     function frame(ts) {
       if (!on) { running = false; return; }
       requestAnimationFrame(frame);
-      if (ts - last < 32) return;   // ~30 images/s, comme OBS
-      last = ts;
+      if (ts - last < 1000 / FX_FPS - 2) return;
+      const dt = Math.min(100, ts - last || 16); last = ts;
       const t = ts / 1000 * FX_SPEED;   // vitesse des lights (1 = ancienne vitesse ; URL : ?fxSpeed=0.3)
-      for (let i = 0; i < cur.length; i++) for (let k = 0; k < 3; k++) cur[i][k] += (tgt[i][k] - cur[i][k]) * 0.05;
+      for (let i = 0; i < cur.length; i++) for (let k = 0; k < 3; k++) cur[i][k] += (tgt[i][k] - cur[i][k]) * (1 - Math.pow(0.95, dt / 33));   // même vitesse de fondu quelle que soit la cadence
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
