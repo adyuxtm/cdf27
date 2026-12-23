@@ -685,10 +685,12 @@
     const BK = { winners: "Gagnants", losers: "Perdants", final: "Finale" };
     upcoming.forEach((m, i) => {
       const r = document.createElement("div"); r.className = "pgr" + (i === 0 ? " next" : "");
-      const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = m.scheduled_at ? fmtTime(m.scheduled_at) : "N°" + (i + 1);
       const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = m.label;
       const bk = document.createElement("div"); bk.className = "bk"; bk.textContent = BK[m.bracket] || "";
-      r.append(tm, nm, bk);
+      if (m.scheduled_at) {   // l'heure n'est affichée que si elle est renseignée (plus de « N°1, N°2… »)
+        const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = fmtTime(m.scheduled_at); r.append(tm);
+      }
+      r.append(nm, bk);
       if (m.status === "live") { const st = document.createElement("div"); st.className = "st"; st.textContent = "En cours"; r.appendChild(st); }
       progEl.appendChild(r);
     });
