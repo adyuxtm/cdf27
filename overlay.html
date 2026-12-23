@@ -205,9 +205,7 @@
   .cs-tag { background: var(--blue); color: #fff; font-size: 15px; font-weight: 800; letter-spacing: 5px; text-transform: uppercase; padding: 6px 18px; }
   .cs-name { background: #fff; color: var(--navy); font-weight: 800; text-transform: uppercase; padding: 8px 22px 10px; white-space: nowrap;
              clip-path: polygon(0 0, 100% 0, 100% 62%, 94% 100%, 0 100%); }
-  .cs-plate.big { min-width: 460px; }
-  .cs-plate.big .cs-tag { font-size: 20px; padding: 8px 26px; }
-  .cs-plate.big .cs-name { font-size: 64px; padding: 10px 40px 18px 26px; }
+  .cs-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, #1b2d63 0%, #0a1126 70%); }
 
   #footer { position: absolute; left: 0; bottom: 0; width: 100%; height: 96px; opacity: 0;
             background: linear-gradient(90deg, var(--navy) 0%, var(--navy-2) 100%);
@@ -286,6 +284,9 @@
   const casterEl = document.getElementById("caster");
   // Position et taille du cadre caméra dans la scène « Jeu + cam » (1920x1080). Place la source cam d'OBS exactement ici.
   const CAM = { x: 1348, y: 640, w: 512, h: 288 };
+  // Scène « Cam centrée » : un quart de l'écran (moitié en largeur et en hauteur), au centre, un peu remontée pour laisser le bandeau du bas.
+  const CAM_CENTER = { x: 480, y: 235, w: 960, h: 540 };
+  let casterKind = "jeu";
   const CASTER_DEFAULT = "Caster";
   let entrePhase = 0, curEntre = null;
   const colA = document.getElementById("colA"), colB = document.getElementById("colB");
@@ -589,21 +590,24 @@
 
   function buildCaster(data) {
     casterEl.innerHTML = "";
-    const name = data.name || CASTER_DEFAULT;
-    const plate = document.createElement("div"); plate.className = "cs-plate" + (data.kind === "cam" ? " big" : "");
-    const tag = document.createElement("div"); tag.className = "cs-tag"; tag.textContent = "Commentateur";
-    const nm = document.createElement("div"); nm.className = "cs-name"; nm.textContent = name;
-    plate.append(tag, nm);
-    if (data.kind === "jeu") {
-      const fr = document.createElement("div"); fr.className = "cs-frame";
-      Object.assign(fr.style, { left: CAM.x + "px", top: CAM.y + "px", width: CAM.w + "px", height: CAM.h + "px" });
-      Object.assign(plate.style, { left: CAM.x - 4 + "px", top: CAM.y + CAM.h + 8 + "px", width: CAM.w + 8 + "px" });
-      nm.style.fontSize = "36px"; nm.style.overflow = "hidden"; nm.style.textOverflow = "ellipsis";
-      casterEl.append(fr, plate);
-    } else {
-      Object.assign(plate.style, { left: "60px", bottom: "70px" });
-      casterEl.appendChild(plate);
+    casterKind = data.kind;
+    const R = data.kind === "cam" ? CAM_CENTER : CAM;
+    if (data.kind === "cam") {   // fond plein écran, percé à l'emplacement de la caméra
+      const bg = document.createElement("div"); bg.className = "cs-bg";
+      const x1 = R.x, y1 = R.y, x2 = R.x + R.w, y2 = R.y + R.h;
+      bg.style.clipPath = "polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, " +
+        x1 + "px " + y1 + "px, " + x2 + "px " + y1 + "px, " + x2 + "px " + y2 + "px, " + x1 + "px " + y2 + "px, " + x1 + "px " + y1 + "px)";
+      casterEl.appendChild(bg);
     }
+    const fr = document.createElement("div"); fr.className = "cs-frame";
+    Object.assign(fr.style, { left: R.x + "px", top: R.y + "px", width: R.w + "px", height: R.h + "px" });
+    const plate = document.createElement("div"); plate.className = "cs-plate";
+    Object.assign(plate.style, { left: R.x - 4 + "px", top: R.y + R.h + 8 + "px", width: R.w + 8 + "px" });
+    const tag = document.createElement("div"); tag.className = "cs-tag"; tag.textContent = "Commentateur";
+    const nm = document.createElement("div"); nm.className = "cs-name"; nm.textContent = data.name || CASTER_DEFAULT;
+    nm.style.fontSize = (data.kind === "cam" ? 48 : 36) + "px"; nm.style.overflow = "hidden"; nm.style.textOverflow = "ellipsis";
+    plate.append(tag, nm);
+    casterEl.append(fr, plate);
   }
 
   function applyEntrePhase() {
@@ -666,7 +670,10 @@
   function playIn(screen, done) {
     const tl = gsap.timeline({ onComplete: done });
     if (screen === "caster") {   // pas d'en-tête ni de bandeau : seulement le cadre et le nom
-      gsap.set(["#head", "#footer"], { opacity: 0 });
+      gsap.set("#head", { opacity: 0 });
+      if (casterKind !== "cam") gsap.set("#footer", { opacity: 0 });
+      else tl.fromTo("#footer", { y: 110, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0);
+      if (casterKind === "cam") tl.fromTo(".cs-bg", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0);
       tl.fromTo(".cs-frame", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" })
         .fromTo(".cs-plate", { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, "-=0.25");
       return;
@@ -706,7 +713,11 @@
   }
   function playOut(screen, done) {
     const tl = gsap.timeline({ onComplete: done });
-    if (screen === "caster") { tl.to("#caster", { opacity: 0, duration: 0.35, ease: "power2.in" }); return; }
+    if (screen === "caster") {
+      tl.to("#caster", { opacity: 0, duration: 0.35, ease: "power2.in" });
+      if (casterKind === "cam") tl.to("#footer", { y: 110, opacity: 0, duration: 0.35, ease: "power2.in" }, 0);
+      return;
+    }
     if (screen === "avenir") tl.to(".card", { y: -60, opacity: 0, duration: 0.35, stagger: 0.04, ease: "power2.in" });
     else if (screen === "message") tl.to("#msg", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" });
     else if (screen === "joueur" || screen === "champion") tl.to("#player", { y: -40, opacity: 0, duration: 0.4, ease: "power2.in" });
