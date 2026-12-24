@@ -80,6 +80,9 @@
   .tfinal h3 { margin: 0 0 6px; padding-bottom: 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #f2c94c; border-bottom: 2px solid #f2c94c; }
   .tfstack { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .tfstack .match { border-color: #f2c94c; }
+  .plbtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+  .plbtns button { padding: 6px 4px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plbtns button.live { outline: 2px solid #2ecc71; }
   .group { margin-top: 8px; }
   .group h3 { margin: 0 0 5px; font-size: 13px; color: #c8d3ff; }
   .match { display:flex; flex-wrap: wrap; align-items:center; gap: 6px 10px; padding: 6px 10px; margin-bottom: 4px; font-size: 13px;
@@ -166,7 +169,8 @@
         <button id="msgDep">Départ</button><input id="msgMin" type="number" min="0" max="180" value="10" style="width:64px" title="Minutes avant le début (0 = sans minuteur)"><span class="unit">min</span>
         <button class="red" id="msgTech">Problème technique</button><button id="msgFin">Fin</button></div></div>
       <div class="ctl"><div class="cl">Présenter un joueur</div>
-        <div class="cb"><select id="plSel"></select><button id="plBtn">Présenter</button></div></div>
+        <div class="cb"><select id="plSel"></select><button id="plBtn">Présenter</button></div>
+        <div class="plbtns" id="plBtns"></div></div>
       <details class="ctl wide" id="obsBox"><summary class="cl">Scènes OBS <span class="pill off" id="obsPill">Déconnecté</span></summary>
         <div class="cb" id="obsScenes"><span class="unit" id="obsHint">Non connecté à OBS.</span></div>
         <div class="cb" style="margin-top:10px"><button id="obsConn">Se connecter à OBS</button><button class="ghost" id="obsCfg">Réglages</button></div>
@@ -550,6 +554,18 @@
       if (keep) ps.value = keep; ps.dataset.sig = sig;
     }
     $("plBtn").disabled = !canControl() || !ps.value;
+    // 8 boutons : les joueurs du match à l'antenne, pour les présenter d'un clic
+    const pb = $("plBtns"); pb.innerHTML = "";
+    const cm = S.bs.current_match_id, ids = ((S.slots[cm] || {}).ids) || [];
+    const byId = {}; (S.players || []).forEach(p => { byId[p.id] = p; });
+    const mp = ids.map(i => byId[i]).filter(Boolean).sort((a, b) => (a.seed == null ? 999 : a.seed) - (b.seed == null ? 999 : b.seed));
+    const onPl = S.bs.scene === SCENE_JOUEUR;
+    for (let i = 0; i < 8; i++) {
+      const p = mp[i], b = el("button", p && onPl && S.bs.current_player_id === p.id ? "live" : null, p ? (p.seed != null ? "#" + p.seed + " " : "") + p.name : "—");
+      if (p) { b.title = "Présenter " + p.name; b.disabled = !canControl(); b.onclick = () => updateBS({ current_match_id: cm, scene: SCENE_JOUEUR, current_player_id: p.id }, "Présentation : " + p.name); }
+      else b.disabled = true;
+      pb.appendChild(b);
+    }
     // Prochain match : au choix du caster (les matchs ne se jouent pas forcément dans l'ordre)
     const ns = $("nextSel"), names = {}; (S.players || []).forEach(p => { names[p.id] = p.name; });
     const open = S.matches.filter(m => m.status !== "finished");
