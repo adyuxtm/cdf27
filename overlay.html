@@ -1347,7 +1347,7 @@
   db.channel("overlay")
     .on("postgres_changes", { event: "*", schema: "public", table: "broadcast_state" }, refresh)
     .subscribe();
-  setInterval(refresh, 2000);   // filet de sécurité
+  setInterval(refresh, 6000);   // filet de sécurité (le temps réel fait l essentiel)
   refresh();
 </script>
 </body>

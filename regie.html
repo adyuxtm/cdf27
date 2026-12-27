@@ -273,7 +273,7 @@
     drawObs();
     if (OBS.cfg.auto && !OBS.connected && !OBS.ws) obsConnect();
     await loadAll();
-    clearInterval(S.timer); S.timer = setInterval(loadAll, 4000);
+    clearInterval(S.timer); S.timer = setInterval(loadAll, 12000);
     if (!S.channel) {
       S.channel = db.channel("regie")
         .on("postgres_changes", { event: "*", schema: "public", table: "broadcast_state" }, loadAll)
