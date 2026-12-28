@@ -590,7 +590,7 @@
   let curMsg = null;
   const casterEl = document.getElementById("caster");
   // Position et taille du cadre caméra dans la scène « Jeu + cam » (1920x1080). Place la source cam d'OBS exactement ici.
-  const CAM = { x: 1348, y: 640, w: 512, h: 288 };
+  const CAM = { x: 1496, y: 380, w: 384, h: 216 };
   // Scène « Cam centrée » : un quart de l'écran (moitié en largeur et en hauteur), au centre, un peu remontée pour laisser le bandeau du bas.
   const CAM_CENTER = { x: 480, y: 235, w: 960, h: 540 };
   let casterKind = "jeu";
@@ -963,7 +963,7 @@
     Object.assign(plate.style, { left: R.x - 4 + "px", top: R.y + R.h + 8 + "px", width: R.w + 8 + "px" });
     const tag = document.createElement("div"); tag.className = "cs-tag"; tag.textContent = "Commentateur";
     const nm = document.createElement("div"); nm.className = "cs-name"; nm.textContent = data.name || CASTER_DEFAULT;
-    nm.style.fontSize = (data.kind === "cam" ? 48 : 36) + "px"; nm.style.overflow = "hidden"; nm.style.textOverflow = "ellipsis";
+    nm.style.fontSize = (data.kind === "cam" ? 48 : 30) + "px"; nm.style.overflow = "hidden"; nm.style.textOverflow = "ellipsis";
     plate.append(tag, nm);
     casterEl.append(fr, plate);
   }
