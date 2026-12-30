@@ -263,6 +263,16 @@
   .bp { font-weight: 700; font-size: 16px; letter-spacing: 0; }
   .bp .n { font-weight: 700; font-size: 12px; }
   .bp .n:empty { display: none; }
+  .bpl > .bp.tbd:only-child { grid-column: 1 / -1; }   /* « 8 places à déterminer » sur toute la largeur de la case */
+  .bcol.multi .bp { font-size: 14px; padding: 2px 6px; }
+  #bracket.dense .bbl { font-size: 12px; letter-spacing: 1px; }
+  #bracket.dense .bbl .st { font-size: 10px; padding: 2px 6px; letter-spacing: 1px; }
+  #bracket.dense .bp { font-size: 14px; }
+  #bracket.dense .bp.tbd { letter-spacing: 0; }
+  .bp.tbd .n { display: none; }   /* le point « · » prend de la place pour rien */
+  .bcol.multi .bp.tbd { font-size: 12px; letter-spacing: 0; }
+  .bcol.multi .bbl { font-size: 11px; letter-spacing: 2px; }
+  .bcol.multi .bbl .st { font-size: 10px; padding: 2px 6px; letter-spacing: 1px; }
   .ovbt { font-weight: 700; font-size: 18px; letter-spacing: 5px; }
   .ovch { font-weight: 700; font-size: 12px; letter-spacing: 3px; }
   .ovt { font-weight: 800; }
@@ -583,6 +593,7 @@
   const cardsEl = document.getElementById("cards");
   const resEl = document.getElementById("results");
   const brEl = document.getElementById("bracket");
+  const L = x => String(x == null ? "" : x).replace(/^Gagnants\b/i, "Winner").replace(/^Perdants\b/i, "Loser");   // libellés de match affichés
   const progEl = document.getElementById("programme"), timerEl = document.getElementById("timer");
   const tmvEl = document.getElementById("tmv"), tmhEl = document.getElementById("tmh"), tmnEl = document.getElementById("tmn");
   const plEl = document.getElementById("player"), seedEl = document.getElementById("seeding");
@@ -622,7 +633,7 @@
       if (smallLogo) team.appendChild(logoImg(tlu(p), "tl"));
       const tsp = document.createElement("span"); tsp.style.cssText = "display:inline-block;max-width:" + (smallLogo ? 148 : 180) + "px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"; tsp.textContent = p.team_name || "\u00A0"; team.appendChild(tsp);
       const plate = document.createElement("div"); plate.className = "plate";
-      const span = document.createElement("span"); span.textContent = p.display_name || "À déterminer";
+      const span = document.createElement("span"); span.textContent = p.display_name || "TBD";
       plate.appendChild(span);
       card.append(photo, team, plate); cardsEl.appendChild(card);
     });
@@ -637,7 +648,7 @@
     titleEl.textContent = isFinal ? "Résultats finaux" : "Match terminé";
     const half = data.ranked.length / 2;
     const topT = isFinal ? "Podium" : "Qualifiés";
-    const botT = isFinal ? "Classement final" : (data.bracket === "winners" ? "Bracket des perdants" : "Éliminés");
+    const botT = isFinal ? "Classement final" : (data.bracket === "winners" ? "Loser bracket" : "Éliminés");
     const fill = (col, cls, heading, list) => {
       col.className = "col " + cls; col.innerHTML = "";
       const h = document.createElement("div"); h.className = "colh"; h.textContent = heading; col.appendChild(h);
@@ -671,10 +682,10 @@
       const i = document.createElement("span"); i.className = "ic"; i.textContent = txt;
       if (txt) t.append(n, i); else t.append(n); return t;
     };
-    const short = m => { const k = (m.label.match(/(\d+)\s*$/) || [])[1]; return k ? "Match " + k : m.label; };
+    const short = m => { const k = (m.label.match(/(\d+)\s*$/) || [])[1]; return k ? "Match " + k : L(m.label); };
     brEl.innerHTML = "";
     const left = document.createElement("div"); left.className = "ovleft";
-    [["winners", "Bracket des gagnants", ""], ["losers", "Bracket des perdants", "l"]].forEach(([br, ttl, cls]) => {
+    [["winners", "Winner bracket", ""], ["losers", "Loser bracket", "l"]].forEach(([br, ttl, cls]) => {
       const mine = data.matches.filter(m => m.bracket === br);
       const band = document.createElement("div"); band.className = "ovband " + cls;
       const bt = document.createElement("div"); bt.className = "ovbt"; bt.textContent = ttl;
@@ -702,7 +713,7 @@
     brEl.classList.toggle("ov", data.which === "overview");
     if (data.which === "overview") return buildOverview(data);
     const losers = data.which === "losers";
-    titleEl.textContent = losers ? "Bracket des perdants" : "Bracket des gagnants";
+    titleEl.textContent = losers ? "Loser bracket" : "Winner bracket";
     const mine = data.matches.filter(m => m.bracket === (losers ? "losers" : "winners"));
     const fin = data.matches.filter(m => m.bracket === "final");
     const done = mine.filter(m => m.status === "finished").length;
@@ -711,21 +722,37 @@
     const rounds = [...new Set(mine.map(m => m.bracket_round || 0))].sort((a, b) => a - b);
     const cols = rounds.map(r => ({ title: "Tour " + r, cls: "", list: mine.filter(m => (m.bracket_round || 0) === r) }));
     if (fin.length) cols.push({ title: "Grande finale", cls: "final", list: fin });
-    const maxN = Math.max(1, ...cols.map(c => c.list.length));
+    const dense = cols.length >= 6;                    // beaucoup de colonnes (bracket des perdants) : cases étroites, textes raccourcis
+    brEl.classList.toggle("dense", dense);
     const areaH = 690 - 34 - 12;                       // hauteur utile sous l'en-tête de colonne
-    const boxH = Math.min(300, Math.floor((areaH - (maxN - 1) * 12) / maxN));
+    const MINH = 150;                                  // hauteur minimale d'une case pour afficher 4 lignes de joueurs
+    const fit = Math.max(1, Math.floor((areaH + 12) / (MINH + 12)));   // cases qui tiennent dans une colonne
+    cols.forEach(c => { c.subs = Math.max(1, Math.ceil(c.list.length / fit)); c.rows = Math.ceil(c.list.length / c.subs); });
+    // un tour trop gros (ex. 8 matchs à 64 joueurs) est réparti sur plusieurs sous-colonnes, et la colonne s'élargit d'autant
+    const maxRows = Math.max(1, ...cols.map(c => c.rows));
+    const boxH = Math.min(300, Math.floor((areaH - (maxRows - 1) * 12) / maxRows));
 
     brEl.innerHTML = "";
     cols.forEach(c => {
       const col = document.createElement("div"); col.className = "bcol " + c.cls;
       const h = document.createElement("div"); h.className = "bch"; h.textContent = c.title;
       const body = document.createElement("div"); body.className = "bbody";
+      if (c.subs > 1) {
+        col.style.flex = c.subs + " 1 0";
+        col.classList.add("multi");
+        body.style.display = "grid";
+        body.style.gridAutoFlow = "column";
+        body.style.gridTemplateColumns = "repeat(" + c.subs + ", minmax(0, 1fr))";
+        body.style.gridTemplateRows = "repeat(" + c.rows + ", auto)";
+        body.style.columnGap = "12px"; body.style.rowGap = "12px";
+        body.style.alignContent = "center";
+      }
       c.list.forEach(m => {
         const box = document.createElement("div");
         box.className = "bbox" + (m.id === data.currentId ? " live" : "") + (m.status === "finished" ? " done" : "");
         box.style.height = boxH + "px";
         const lab = document.createElement("div"); lab.className = "bbl";
-        const nm = document.createElement("span"); nm.textContent = m.label;
+        const nm = document.createElement("span"); nm.textContent = L(m.label).replace(/^(winner|loser)\s+/i, "");
         const st = document.createElement("span"); st.className = "st";
         st.textContent = m.status === "finished" ? "Terminé" : (m.id === data.currentId ? "À l'antenne" : "");
         if (!st.textContent) st.style.display = "none";
@@ -743,7 +770,7 @@
         if (nobody) {
           grid.style.gridTemplateRows = "auto"; 
           const row = document.createElement("div"); row.className = "bp tbd";
-          const t = document.createElement("span"); t.className = "t"; t.textContent = "8 places à déterminer";
+          const t = document.createElement("span"); t.className = "t"; t.textContent = "TBD";
           row.appendChild(t); grid.appendChild(row);
         }
         for (let i = 0; i < (nobody ? 0 : 8); i++) {
@@ -751,7 +778,7 @@
           const row = document.createElement("div");
           const n = document.createElement("span"); n.className = "n";
           const t = document.createElement("span"); t.className = "t";
-          if (!p || !p.player_id) { row.className = "bp tbd"; n.textContent = "·"; t.textContent = "À déterminer"; }
+          if (!p || !p.player_id) { row.className = "bp tbd"; n.textContent = "·"; t.textContent = "TBD"; }
           else {
             row.className = "bp";
             if (fini) { n.textContent = rk[p.player_id] || ""; row.classList.add((rk[p.player_id] || 99) <= 4 ? "q" : "e"); }
@@ -778,10 +805,10 @@
       .slice(0, 5);
     progEl.innerHTML = "";
     const pt = document.createElement("div"); pt.className = "pg-t"; pt.textContent = "Au programme"; progEl.appendChild(pt);
-    const BK = { winners: "Gagnants", losers: "Perdants", final: "Finale" };
+    const BK = { winners: "Winner", losers: "Loser", final: "Finale" };
     upcoming.forEach((m, i) => {
       const r = document.createElement("div"); r.className = "pgr" + (i === 0 ? " next" : "");
-      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = m.label;
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = L(m.label);
       const bk = document.createElement("div"); bk.className = "bk"; bk.textContent = BK[m.bracket] || "";
       if (m.scheduled_at) {   // l'heure n'est affichée que si elle est renseignée (plus de « N°1, N°2… »)
         const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = fmtTime(m.scheduled_at); r.append(tm);
@@ -791,11 +818,11 @@
       progEl.appendChild(r);
     });
     if (!upcoming.length) { const e = document.createElement("div"); e.className = "pgr"; e.textContent = "Tous les matchs sont terminés"; progEl.appendChild(e); }
-    tmnEl.textContent = upcoming.length ? upcoming[0].label : "";
+    tmnEl.textContent = upcoming.length ? L(upcoming[0].label) : "";
     // joueurs du prochain match, sous le minuteur
     const tmp = document.getElementById("tmp"); tmp.innerHTML = "";
     if (upcoming.length) (data.lineups[upcoming[0].id] || []).slice().sort((a, b) => a.slot - b.slot).forEach(p => {
-      const d = document.createElement("div"); d.className = "tmp-p"; d.textContent = p.display_name || "À déterminer"; tmp.appendChild(d); });
+      const d = document.createElement("div"); d.className = "tmp-p"; d.textContent = p.display_name || "TBD"; tmp.appendChild(d); });
     curEntre = data; tickTimer();
   }
   function buildSeeding(data) {
@@ -879,11 +906,11 @@
 
     const pt = document.createElement("div"); pt.className = "pl-pt"; pt.textContent = "Parcours";
     const list = document.createElement("div"); list.className = "pl-rows";
-    const BK = { winners: "Gagnants", losers: "Perdants", final: "Finale" };
+    const BK = { winners: "Winner", losers: "Loser", final: "Finale" };
     rows.slice(-6).forEach(r => {
       const row = document.createElement("div");
       row.className = "pl-row" + (r.rank != null ? (r.rank <= 4 ? " q" : " e") : "");
-      const n = document.createElement("div"); n.className = "nm"; n.textContent = r.label;
+      const n = document.createElement("div"); n.className = "nm"; n.textContent = L(r.label);
       const bk = document.createElement("div"); bk.className = "bk"; bk.textContent = BK[r.bracket] || "";
       const rk = document.createElement("div"); rk.className = "rk";
       rk.textContent = r.rank != null ? ordinal(r.rank) + " / 8" : (r.status === "live" ? "EN COURS" : "À VENIR");
@@ -1236,7 +1263,7 @@
       .eq("match_id", bs.current_match_id).order("slot");
     if (e2 || e3) { errEl.textContent = "Erreur : " + (e2 || e3).message; return; }
 
-    let data = { screen, label: m ? m.label : "", bracket: m ? m.bracket : null, lineup };
+    let data = { screen, label: m ? L(m.label) : "", bracket: m ? m.bracket : null, lineup };
     if (screen === "resultats") {
       const { data: res, error: e4 } = await db.from("match_results")
         .select("player_id,final_rank").eq("match_id", bs.current_match_id).order("final_rank");
@@ -1274,7 +1301,7 @@
     const base = (lu || [])[0] || {};
     const player = { display_name: (pl && pl.display_name) || base.display_name, country: pl && pl.country,
       avatar_url: (pl && pl.avatar_url) || base.avatar_url, seed: base.seed, team_name: base.team_name, team_logo_url: base.team_logo_url };
-    const parcours = ms.map(m => ({ label: m.label, bracket: m.bracket, status: m.status, rank: rank[m.id] != null ? rank[m.id] : null }));
+    const parcours = ms.map(m => ({ label: L(m.label), bracket: m.bracket, status: m.status, rank: rank[m.id] != null ? rank[m.id] : null }));
     errEl.textContent = "";
     const data = { screen: "joueur", player, parcours };
     latest = { key: JSON.stringify(data), data };

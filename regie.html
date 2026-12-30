@@ -77,6 +77,18 @@
   .tstack .match > button, .tfstack .match > button { width: 100%; padding: 6px 4px; font-size: 12px; }
   .tstack .match > button:last-child, .tfstack .match > button:last-child { grid-column: 1 / -1; }
   .tfinal { flex: none; width: 250px; display: flex; flex-direction: column; }
+  /* téléphone : l'arbre devient une liste verticale (tour après tour) au lieu d'un défilement horizontal */
+  @media (max-width: 760px) {
+    .tree { flex-direction: column; overflow-x: visible; gap: 12px; }
+    .tleft { width: 100%; }
+    .tcols { flex-direction: column; gap: 8px; }
+    .tcol { min-width: 0; width: 100%; flex: none; }
+    .tcolh { text-align: left; font-size: 12px; padding: 3px 8px; background: rgba(255,255,255,.06); margin-bottom: 6px; }
+    .tstack { justify-content: flex-start; }
+    .tfinal { width: 100%; }
+    .tstack .match, .tfstack .match { grid-template-columns: 1fr auto; }
+    .tstack .match > button, .tfstack .match > button { padding: 10px 4px; font-size: 13px; }
+  }
   .tfinal h3 { margin: 0 0 6px; padding-bottom: 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #f2c94c; border-bottom: 2px solid #f2c94c; }
   .tfstack { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .tfstack .match { border-color: #f2c94c; }
@@ -156,7 +168,7 @@
       <div class="ctl"><div class="cl">Match à l'antenne</div>
         <div class="cb"><button id="avenirBtn">Match à venir</button><button id="resBtn">Résultats</button><button id="chBtn">Champion</button></div></div>
       <div class="ctl"><div class="cl">Bracket</div>
-        <div class="cb"><button id="brWBtn">Gagnants</button><button id="brLBtn">Perdants</button><button id="brVBtn">Vue d'ensemble</button><button id="seedBtn">Seeding</button></div></div>
+        <div class="cb"><button id="brWBtn">Winner</button><button id="brLBtn">Loser</button><button id="brVBtn">Vue d'ensemble</button><button id="seedBtn">Seeding</button></div></div>
       <div class="ctl"><div class="cl">Entre-matchs · prochain match</div>
         <div class="cb"><select id="nextSel" title="Match qui sera présenté comme prochain match à l'antenne" style="flex:1 1 100%;width:auto"></select>
         <input id="brkMin" type="number" min="0" max="120" value="5" title="Durée de la pause en minutes (0 = sans minuteur)"><span class="unit">min</span>
@@ -234,7 +246,7 @@
   const SCENE_CS_JEU = "caster_jeu";
   const SCENE_CS_CAM = "caster_cam";
   const SCENE_NAMES = { [SCENE_VISIBLE]: "Match à venir", [SCENE_RESULTS]: "Résultats",
-                        [SCENE_BRW]: "Bracket des gagnants", [SCENE_BRL]: "Bracket des perdants", [SCENE_BRV]: "Vue d'ensemble", [SCENE_SEEDING]: "Résultats du seeding", [SCENE_ENTRE]: "Entre-matchs", [SCENE_JOUEUR]: "Présentation joueur", [SCENE_CHAMPION]: "Champion", [SCENE_MESSAGE]: "Écran message", [SCENE_CS_JEU]: "Caster : jeu + cam", [SCENE_CS_CAM]: "Caster : cam plein écran" };
+                        [SCENE_BRW]: "Winner bracket", [SCENE_BRL]: "Loser bracket", [SCENE_BRV]: "Vue d'ensemble", [SCENE_SEEDING]: "Résultats du seeding", [SCENE_ENTRE]: "Entre-matchs", [SCENE_JOUEUR]: "Présentation joueur", [SCENE_CHAMPION]: "Champion", [SCENE_MESSAGE]: "Écran message", [SCENE_CS_JEU]: "Caster : jeu + cam", [SCENE_CS_CAM]: "Caster : cam plein écran" };
 
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const $ = id => document.getElementById(id);
@@ -410,7 +422,7 @@
     if (S.tournamentId) {
       const { data: ms } = await db.from("matches")
         .select("id,label,stage,status,bracket,bracket_round").eq("tournament_id", S.tournamentId).order("id");
-      S.matches = ms || [];
+      S.matches = (ms || []).map(m => ({ ...m, label: String(m.label || "").replace(/^Gagnants\b/i, "Winner").replace(/^Perdants\b/i, "Loser") }));
       if (S.matches.length) {
         const { data: sl } = await db.from("match_slots").select("match_id,player_id")
           .in("match_id", S.matches.map(m => m.id));
@@ -523,8 +535,8 @@
   // ---------- Affichage ----------
   const STATUS = { scheduled: "Prévu", live: "En cours", finished: "Terminé" };
   function groupTitle(m) {
-    if (m.bracket === "winners") return "Gagnants · Tour " + m.bracket_round;
-    if (m.bracket === "losers") return "Perdants · Tour " + m.bracket_round;
+    if (m.bracket === "winners") return "Winner · Tour " + m.bracket_round;
+    if (m.bracket === "losers") return "Loser · Tour " + m.bracket_round;
     if (m.bracket === "final") return "Grande finale";
     return m.stage || "Matchs";
   }
@@ -649,8 +661,8 @@
     };
     const byBr = br => S.matches.filter(m => m.bracket === br);
     const tree = el("div", "tree"), left = el("div", "tleft");
-    if (byBr("winners").length) left.appendChild(section("Bracket des gagnants", "w", byBr("winners")));
-    if (byBr("losers").length) left.appendChild(section("Bracket des perdants", "l", byBr("losers")));
+    if (byBr("winners").length) left.appendChild(section("Winner bracket", "w", byBr("winners")));
+    if (byBr("losers").length) left.appendChild(section("Loser bracket", "l", byBr("losers")));
     const others = S.matches.filter(m => !["winners", "losers", "final"].includes(m.bracket));
     if (others.length) left.appendChild(section("Autres matchs", "w", others));
     tree.appendChild(left);
@@ -701,7 +713,7 @@
     if (M.order.length === total) {
       if (isFinal) txt = "Champion : " + name(M.order[0]);
       else txt = "Qualifiés : " + names(M.order.slice(0, half)) + " · " +
-                 (M.match.bracket === "winners" ? "Vers le bracket perdants : " : "Éliminés : ") + names(M.order.slice(half));
+                 (M.match.bracket === "winners" ? "Vers le Loser bracket : " : "Éliminés : ") + names(M.order.slice(half));
     }
     $("mSum").textContent = txt;
     $("mOk").disabled = M.order.length !== total;
