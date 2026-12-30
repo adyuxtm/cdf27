@@ -237,6 +237,11 @@
   .cs-tag { background: var(--blue); color: #fff; font-family: var(--semi); font-size: 16px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase; padding: 5px 18px; }
   .cs-name { background: #fff; color: var(--navy); font-family: var(--cond); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 22px 8px; white-space: nowrap; }
   .cs-bg { position: absolute; inset: 0; background: transparent; }
+  /* couleurs façon interface du jeu (bleu nuit, barre tricolore, texte gris-bleu) : seules les couleurs changent */
+  .cs-frame { border-color: #0c1a5a; box-shadow: 0 0 0 2px rgba(6,14,58,.6), 0 0 36px rgba(0,0,0,.65); }
+  .cs-frame::before { left: -3px; right: -3px; }
+  .cs-tag { background: #0c1a5a; color: #8791b5; }
+  .cs-name { background: rgba(6,14,58,.92); color: #fff; }
 
   #footer { position: absolute; left: 0; bottom: 0; width: 100%; height: 80px; opacity: 0;
             background: rgba(7,11,36,.86); border-top: 2px solid rgba(255,255,255,.3);
